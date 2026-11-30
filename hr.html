@@ -304,7 +304,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
 
 <div class="scrim" id="rgScrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rgH">
   <h3 id="rgH">Add an employee</h3><p>Register someone for this event on their behalf.</p>
-  <div class="two"><div class="field"><label class="lab" for="rgCode">Employee code</label><input class="inp" id="rgCode" inputmode="numeric" maxlength="4" placeholder="1000 to 8999"></div>
+  <div class="two"><div class="field"><label class="lab" for="rgCode">Employee code</label><input class="inp" id="rgCode" inputmode="numeric" maxlength="4" placeholder="4 digits"></div>
   <div class="field"><label class="lab" for="rgName">Full name</label><input class="inp" id="rgName" placeholder="Employee name"></div></div>
   <div class="two"><div class="field"><label class="lab" for="rgAtt">Reply</label><select class="inp" id="rgAtt"><option value="Yes">Yes, coming</option><option value="No">No, not coming</option></select></div>
   <div class="field"><label class="lab" for="rgWhen">Registered</label><select class="inp" id="rgWhen"><option value="before">Before the deadline</option><option value="after">After the deadline</option></select></div></div>
@@ -318,7 +318,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
 
 <div class="scrim" id="wiScrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="wiH">
   <h3 id="wiH">Add a walk-in</h3><p>Someone decided to join on the spot? Add them and they are checked in right away.</p>
-  <div class="field"><label class="lab" for="wiCode">Employee code</label><input class="inp" id="wiCode" inputmode="numeric" maxlength="4" placeholder="1000 to 8999"></div>
+  <div class="field"><label class="lab" for="wiCode">Employee code</label><input class="inp" id="wiCode" inputmode="numeric" maxlength="4" placeholder="4 digits"></div>
   <div class="field"><label class="lab" for="wiName">Full name</label><input class="inp" id="wiName" placeholder="Employee name"></div>
   <div class="field"><label class="lab" for="wiDept">Department (optional)</label><select class="inp" id="wiDept"></select></div>
   <div class="field"><label class="lab" for="wiPhone">Mobile number (optional)</label><input class="inp" id="wiPhone" type="tel" inputmode="tel" placeholder="01012345678"></div>
@@ -861,7 +861,7 @@ var CONFIG = {
   $("wiSave").onclick=function(){
     var c=$("wiCode").value,n=$("wiName").value.trim(),m=$("wiMail").value.trim(),ph=$("wiPhone").value.trim(),e=$("wiErr");
     function bad(t){e.textContent=t;e.className="err show"}
-    if(!(/^\d{4}$/.test(c)&&+c>=1000&&+c<=8999))return bad("Code must be 4 digits from 1000 to 8999.");
+    if(!/^\d{4}$/.test(c))return bad("Code must be exactly 4 digits.");
     if(n.length<2)return bad("Please enter the employee's name.");
     var ex=rows.filter(function(r){return r.code===c})[0];
     var btn=$("wiSave");btn.disabled=true;
@@ -888,7 +888,7 @@ var CONFIG = {
   $("rgSave").onclick=function(){
     var c=$("rgCode").value,n=$("rgName").value.trim(),m=$("rgMail").value.trim(),ph=$("rgPhone").value.trim(),att=$("rgAtt").value,lt=$("rgWhen").value==="after",dv=$("rgDept").value,e=$("rgErr");
     function bad(t){e.textContent=t;e.className="err show"}
-    if(!(/^\d{4}$/.test(c)&&+c>=1000&&+c<=8999))return bad("Code must be 4 digits from 1000 to 8999.");
+    if(!/^\d{4}$/.test(c))return bad("Code must be exactly 4 digits.");
     if(n.length<2)return bad("Please enter the employee's name.");
     var ex=rows.filter(function(r){return r.code===c})[0];
     if(ex)return bad(ex.name+" ("+c+") is already on this event's list. Change their status from the list instead.");
