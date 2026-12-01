@@ -72,19 +72,18 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .demobar b{font-weight:700}
 
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:-44px;position:relative;z-index:3}
-@media(max-width:759px){.stats{grid-template-columns:repeat(6,1fr);gap:8px}.tile{grid-column:span 2;padding:10px 12px}.tile:nth-child(4){grid-column:2/span 2}.tile:nth-child(5){grid-column:4/span 2}.tile b{font-size:34px}.tile span{font-size:10px;letter-spacing:.08em}}
+@media(max-width:759px){.stats{grid-template-columns:repeat(5,1fr);gap:6px}.stats .tile{flex-direction:column;align-items:flex-start;gap:3px;padding:7px 7px 8px;min-width:0}.stats .tile b{font-size:24px}.stats .tile span{font-size:10.5px;letter-spacing:0;text-transform:none;line-height:1.15}}
 @media(min-width:760px){.stats{grid-template-columns:repeat(5,1fr)}}
-.tile{background:#fff;border:1px solid var(--k10);border-top:3px solid var(--blue);padding:14px 16px;box-shadow:0 8px 20px rgba(0,0,0,.06);cursor:pointer;text-align:left;font:inherit;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.tile{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--k10);border-top:3px solid var(--blue);padding:8px 14px;box-shadow:0 8px 20px rgba(0,0,0,.06);cursor:pointer;text-align:left;font:inherit;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
 .tile:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(0,0,0,.1)}
 .tile:nth-child(2){border-top-color:var(--red)}.tile:nth-child(3){border-top-color:var(--k90)}.tile:nth-child(4){border-top-color:var(--yellow)}.tile:nth-child(5){border-top-color:var(--blue)}
-.tile b{display:block;font:400 44px/1 'Bebas Neue',Impact,'Arial Narrow',sans-serif;color:var(--k90)}
-.tile span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#77777a;font-weight:500}
+.tile b{display:block;font:400 30px/1 'Bebas Neue',Impact,'Arial Narrow',sans-serif;color:var(--k90)}
+.tile span{font-size:11px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:#77777a;font-weight:500}
 .tile.bump b{animation:tick .5s var(--ease)}
 @keyframes tick{40%{transform:scale(1.25);color:var(--red)}}
 
 .bar{display:grid;gap:12px;margin:26px 0 14px}
-@media(min-width:900px){.bar{grid-template-columns:minmax(240px,1fr) minmax(180px,240px) minmax(200px,260px)}.bar .btns{grid-column:1/-1}}
-@media(min-width:601px) and (max-width:899px){.bar{grid-template-columns:1fr 1fr}.bar .search,.bar .btns{grid-column:1/-1}}
+@media(min-width:900px){.bar{grid-template-columns:1fr minmax(190px,250px) auto}}
 .addwrap .btn{flex:1 1 auto;width:100%}
 .bar .btns{display:flex;gap:8px;flex-wrap:wrap}.bar .btns .btn{flex:1 1 auto;white-space:nowrap}
 @media(max-width:600px){.bar .btns{display:grid;grid-template-columns:1fr 1fr}.bar .btns .btn{flex:1 1 0;padding-left:6px;padding-right:6px;font-size:12px;letter-spacing:.04em}}
@@ -125,6 +124,14 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .tab:hover{border-color:var(--k90)}
 .tab.on{background:var(--k90);border-color:var(--k90);color:#fff}
 .tab small{margin-left:6px;opacity:.7}
+.lnk{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:thin}
+.lnk .lab2{flex:none;font:500 11px 'Roboto',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#77777a;margin-right:4px}
+.lchip{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 12.5px 'Roboto',Arial,sans-serif;padding:6px 11px;border-radius:99px;border:1px solid var(--k10);background:var(--k5);color:var(--k90);cursor:pointer}
+.lchip i{width:8px;height:8px;border-radius:50%;background:#b9b9bb}
+.lchip.ok i{background:#1f8a4c}.lchip.wt i{background:var(--yellow)}.lchip.no i{background:var(--red)}.lchip.ns i{background:#b9b9bb}
+.lchip small{opacity:.65}
+.lchip:hover{border-color:var(--k90)}
+.lchip.on{background:var(--k90);border-color:var(--k90);color:#fff}.lchip.on small{opacity:.8}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#77777a;margin:4px 0 10px}
 .meta button{background:none;border:0;color:var(--blue);font:500 13px 'Roboto',Arial,sans-serif;cursor:pointer;text-decoration:underline}
 
@@ -299,7 +306,6 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" placeholder="Search by code or name" autocomplete="off" inputmode="search" aria-label="Search employees"></label>
     <select class="sel dsel" id="dSel" aria-label="Filter by department"></select>
-    <select class="sel dsel" id="cfF" aria-label="Filter by confirmation link"></select>
     <div class="btns">
     <div class="addwrap"><button class="btn" id="addMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">＋ Add <span class="caret">▾</span></button>
       <div class="addmenu" id="addMenu" role="menu">
@@ -312,6 +318,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     </div>
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="lnk" id="lnk" aria-label="Confirmation link"></div>
   <div class="meta"><span id="count"></span><span id="dlInfo"></span></div>
 
   <div class="list" id="list"></div>
@@ -440,11 +447,13 @@ var CONFIG = {
   function deptOf(r){return String(r.dept||"").trim()||NODEPT}
   function allRows(){return rows}
   var cfF="";
-  var CFF=[["","Confirmation: everyone"],["ok","✔ Confirmed by link"],["wt","⏳ Link sent, waiting"],["no","✗ Can't come (link)"],["ns","✉ Link not sent yet"]];
+  var CFF=[["ok","Confirmed"],["wt","Waiting for reply"],["no","Can't come"],["ns","Not sent yet"]];
   function cfState(r){if(r.cStatus==="yes")return "ok";if(r.cStatus==="no")return "no";if(r.cSent)return "wt";return eff(r)==="confirmed"?"ns":""}
   function byDept(){return deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows}
   function shown(){var R=byDept();return cfF?R.filter(function(r){return cfState(r)===cfF}):R}
-  function renderCfF(){var R=byDept(),sel=$("cfF");if(!sel)return;sel.innerHTML=CFF.map(function(o){var n=o[0]?R.filter(function(r){return cfState(r)===o[0]}).length:R.length;return '<option value="'+o[0]+'"'+(cfF===o[0]?" selected":"")+">"+o[1]+" ("+n+")</option>"}).join("")}
+  function renderCfF(){var R=byDept(),box=$("lnk");if(!box)return;
+    box.innerHTML='<span class="lab2">Confirmation link</span>'+CFF.map(function(o){var n=R.filter(function(r){return cfState(r)===o[0]}).length;return '<button type="button" class="lchip '+o[0]+(cfF===o[0]?" on":"")+'" data-c="'+o[0]+'" aria-pressed="'+(cfF===o[0])+'"><i></i>'+o[1]+" <small>"+n+"</small></button>"}).join("");
+    box.querySelectorAll(".lchip").forEach(function(c){c.onclick=function(){cfF=cfF===c.dataset.c?"":c.dataset.c;renderAll()}})}
 
   /* ---------- helpers ---------- */
   function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML}
@@ -822,7 +831,6 @@ var CONFIG = {
   function renderDeptSel(){var h=deptOptions(),d=$("dSel");if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}d.value=deptF}
   function setDept(v){deptF=v||"";renderAll()}
   $("dSel").onchange=function(){setDept(this.value)};
-  $("cfF").onchange=function(){cfF=this.value;renderAll()};
   function renderAll(){renderEvBar();renderDeptSel();renderStats();renderTabs();renderList();showView()}
   function setEvent(id){curEv=id;lsSet("events_hr_cur",id);filter="all";deptF="";query="";$("q").value="";rows=[];renderAll();return load(false)}
 
