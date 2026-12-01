@@ -319,8 +319,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     </div>
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
-  <div class="lnk" id="nosub" aria-label="Not coming" hidden></div>
-  <div class="lnk" id="lnk" aria-label="Confirmation link"></div>
+  <div class="lnk" id="nosub" aria-label="Sub filter" hidden></div>
   <div class="meta"><span id="count"></span><span id="dlInfo"></span></div>
 
   <div class="list" id="list"></div>
@@ -671,7 +670,10 @@ var CONFIG = {
     ["no","Not coming",function(r){var s=eff(r);return s==="apol_before"||s==="apol_after"}],
     ["walk","Walk-ins",function(r){return eff(r)==="walkin"}],
     ["nob","Before deadline",function(r){return eff(r)==="apol_before"},1],
-    ["noa","After deadline",function(r){return eff(r)==="apol_after"},1]
+    ["noa","After deadline",function(r){return eff(r)==="apol_after"},1],
+    ["yok","Confirmed by link",function(r){return eff(r)==="confirmed"&&cfState(r)==="ok"},1],
+    ["ywt","Waiting for reply",function(r){return eff(r)==="confirmed"&&cfState(r)==="wt"},1],
+    ["yns","Not sent yet",function(r){return eff(r)==="confirmed"&&cfState(r)==="ns"},1]
   ];
   function fn(k){return FILTERS.filter(function(f){return f[0]===k})[0][2]}
 
@@ -691,15 +693,15 @@ var CONFIG = {
     $("stats").querySelectorAll(".tile").forEach(function(t){t.onclick=function(){setFilter(t.dataset.f)}});
   }
   function renderTabs(){
-    var R=shown(),noOn=filter==="no"||filter==="nob"||filter==="noa";
-    $("tabs").innerHTML=FILTERS.filter(function(f){return !f[3]}).map(function(f){var n=R.filter(f[2]).length,on=filter===f[0]||(f[0]==="no"&&noOn);return '<button class="tab'+(on?" on":"")+'" role="tab" data-f="'+f[0]+'">'+f[1]+'<small>'+n+'</small></button>'}).join("");
-    var sub=$("nosub");sub.hidden=!noOn;
-    if(noOn){sub.innerHTML='<span class="lab2">Not coming</span>'+[["no","All"],["nob","Before deadline"],["noa","After deadline"]].map(function(o){var n=R.filter(fn(o[0])).length;return '<button type="button" class="lchip'+(filter===o[0]?" on":"")+'" data-f="'+o[0]+'">'+o[1]+" <small>"+n+"</small></button>"}).join("");
+    var R=shown(),SUBS={no:["Not coming",[["no","All",""],["nob","Before deadline",""],["noa","After deadline",""]]],yes:["Confirmed",[["yes","All",""],["yok","Confirmed by link","ok"],["ywt","Waiting for reply","wt"],["yns","Not sent yet","ns"]]]};
+    var par=null;Object.keys(SUBS).forEach(function(k){if(SUBS[k][1].some(function(o){return o[0]===filter}))par=k});
+    $("tabs").innerHTML=FILTERS.filter(function(f){return !f[3]}).map(function(f){var n=R.filter(f[2]).length,on=filter===f[0]||f[0]===par;return '<button class="tab'+(on?" on":"")+'" role="tab" data-f="'+f[0]+'">'+f[1]+'<small>'+n+'</small></button>'}).join("");
+    var sub=$("nosub");sub.hidden=!par;
+    if(par){sub.innerHTML='<span class="lab2">'+SUBS[par][0]+'</span>'+SUBS[par][1].map(function(o){var n=R.filter(fn(o[0])).length;return '<button type="button" class="lchip'+(o[2]?" "+o[2]:"")+(filter===o[0]?" on":"")+'" data-f="'+o[0]+'">'+(o[2]?"<i></i>":"")+o[1]+" <small>"+n+"</small></button>"}).join("");
       sub.querySelectorAll(".lchip").forEach(function(c){c.onclick=function(){setFilter(c.dataset.f)}})}
     $("tabs").querySelectorAll(".tab").forEach(function(t){t.onclick=function(){setFilter(t.dataset.f)}});
   }
   function setFilter(f){filter=f;renderTabs();renderList()}
-  var _rt=renderTabs;renderTabs=function(){renderCfF();_rt()};
   function visible(){
     var q=query.trim().toLowerCase(),f=fn(filter);
     return shown().filter(function(r){return f(r)&&(!q||r.code.indexOf(q)>-1||r.name.toLowerCase().indexOf(q)>-1)})
