@@ -124,6 +124,7 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .tab:hover{border-color:var(--k90)}
 .tab.on{background:var(--k90);border-color:var(--k90);color:#fff}
 .tab small{margin-left:6px;opacity:.7}
+.lnk[hidden]{display:none}
 .lnk{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:thin}
 .lnk .lab2{flex:none;font:500 11px 'Roboto',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#77777a;margin-right:4px}
 .lchip{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 12.5px 'Roboto',Arial,sans-serif;padding:6px 11px;border-radius:99px;border:1px solid var(--k10);background:var(--k5);color:var(--k90);cursor:pointer}
@@ -318,6 +319,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     </div>
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="lnk" id="nosub" aria-label="Not coming" hidden></div>
   <div class="lnk" id="lnk" aria-label="Confirmation link"></div>
   <div class="meta"><span id="count"></span><span id="dlInfo"></span></div>
 
@@ -667,7 +669,9 @@ var CONFIG = {
     ["wait","Not checked in yet",function(r){var s=eff(r);return !r.checkedInAt&&(s==="confirmed"||s==="walkin")}],
     ["in","Checked in",function(r){return !!r.checkedInAt}],
     ["no","Not coming",function(r){var s=eff(r);return s==="apol_before"||s==="apol_after"}],
-    ["walk","Walk-ins",function(r){return eff(r)==="walkin"}]
+    ["walk","Walk-ins",function(r){return eff(r)==="walkin"}],
+    ["nob","Before deadline",function(r){return eff(r)==="apol_before"},1],
+    ["noa","After deadline",function(r){return eff(r)==="apol_after"},1]
   ];
   function fn(k){return FILTERS.filter(function(f){return f[0]===k})[0][2]}
 
@@ -687,7 +691,11 @@ var CONFIG = {
     $("stats").querySelectorAll(".tile").forEach(function(t){t.onclick=function(){setFilter(t.dataset.f)}});
   }
   function renderTabs(){
-    var R=shown();$("tabs").innerHTML=FILTERS.map(function(f){var n=R.filter(f[2]).length;return '<button class="tab'+(filter===f[0]?" on":"")+'" role="tab" data-f="'+f[0]+'">'+f[1]+'<small>'+n+'</small></button>'}).join("");
+    var R=shown(),noOn=filter==="no"||filter==="nob"||filter==="noa";
+    $("tabs").innerHTML=FILTERS.filter(function(f){return !f[3]}).map(function(f){var n=R.filter(f[2]).length,on=filter===f[0]||(f[0]==="no"&&noOn);return '<button class="tab'+(on?" on":"")+'" role="tab" data-f="'+f[0]+'">'+f[1]+'<small>'+n+'</small></button>'}).join("");
+    var sub=$("nosub");sub.hidden=!noOn;
+    if(noOn){sub.innerHTML='<span class="lab2">Not coming</span>'+[["no","All"],["nob","Before deadline"],["noa","After deadline"]].map(function(o){var n=R.filter(fn(o[0])).length;return '<button type="button" class="lchip'+(filter===o[0]?" on":"")+'" data-f="'+o[0]+'">'+o[1]+" <small>"+n+"</small></button>"}).join("");
+      sub.querySelectorAll(".lchip").forEach(function(c){c.onclick=function(){setFilter(c.dataset.f)}})}
     $("tabs").querySelectorAll(".tab").forEach(function(t){t.onclick=function(){setFilter(t.dataset.f)}});
   }
   function setFilter(f){filter=f;renderTabs();renderList()}
