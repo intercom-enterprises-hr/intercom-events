@@ -103,6 +103,13 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .search svg{position:absolute;left:14px;top:50%;margin-top:-10px;width:20px;height:20px;stroke:#77777a}
 .search input{width:100%;font:400 18px 'Roboto',Arial,sans-serif;padding:16px 16px 16px 44px;border:1px solid #cfcfd0;border-radius:2px;background:#fff}
 .search input:focus,.inp:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,90,170,.18)}
+.addwrap{position:relative;display:inline-flex}
+.addwrap .caret{font-size:11px;margin-left:2px}
+.addmenu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:280px;background:#fff;border:1px solid var(--k10);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px}
+.addmenu.show{display:block}
+.addmenu button{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;background:none;border:0;border-radius:3px;padding:11px 12px;cursor:pointer;font:400 13px/1.35 'Roboto',Arial,sans-serif;color:#6f6f72}
+.addmenu button b{font:500 14px/1.2 'Roboto',Arial,sans-serif;color:var(--ink)}
+.addmenu button:hover,.addmenu button:focus-visible{background:var(--k5);outline:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14px/1 'Roboto',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--red);color:#fff;border:0;padding:15px 20px;border-radius:2px;cursor:pointer;transition:background .2s var(--ease),transform .2s var(--ease);white-space:nowrap}
 .btn:hover{background:var(--red-d);transform:translateY(-1px)}.btn:active{background:var(--red-dd);transform:none}
 .btn.ghost{background:#fff;color:var(--k90);border:1px solid #cfcfd0}
@@ -291,8 +298,11 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
       <input id="q" placeholder="Search by code or name" autocomplete="off" inputmode="search" aria-label="Search employees"></label>
     <select class="sel dsel" id="dSel" aria-label="Filter by department"></select>
     <div class="btns">
-    <button class="btn" id="regBtn" title="Register an employee for this event">＋ Add employee</button>
-    <button class="btn" id="addBtn">＋ Add walk-in</button>
+    <div class="addwrap"><button class="btn" id="addMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">＋ Add <span class="caret">▾</span></button>
+      <div class="addmenu" id="addMenu" role="menu">
+        <button type="button" role="menuitem" id="regBtn"><b>Add employee</b><span>Register someone for this event, before or after the deadline</span></button>
+        <button type="button" role="menuitem" id="addBtn"><b>Add walk-in</b><span>Someone who showed up on the day without registering</span></button>
+      </div></div>
     <button class="btn ghost" id="refBtn">↻ Refresh</button>
     <button class="btn ghost" id="cfBtn" title="Send WhatsApp confirmation links">✉ Confirmations</button>
     <button class="btn ghost" id="xlBtn" title="Download this event's list as an Excel file">⬇ Excel</button>
@@ -874,6 +884,10 @@ var CONFIG = {
   /* walk-in dialog */
   function openWalkin(c,n){$("wiDept").innerHTML=deptPick("");$("wiCode").value=c||"";$("wiName").value=n||"";$("wiMail").value="";$("wiPhone").value="";$("wiErr").className="err";$("wiScrim").classList.add("show");setTimeout(function(){(c?$("wiName"):$("wiCode")).focus()},50)}
   function closeWalkin(){$("wiScrim").classList.remove("show")}
+  function closeAddMenu(){$("addMenu").classList.remove("show");$("addMenuBtn").setAttribute("aria-expanded","false")}
+  $("addMenuBtn").onclick=function(e){e.stopPropagation();var on=!$("addMenu").classList.contains("show");$("addMenu").classList.toggle("show",on);this.setAttribute("aria-expanded",on?"true":"false")};
+  document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest(".addwrap"))closeAddMenu()});
+  $("addMenu").addEventListener("click",function(e){if(e.target.closest("button"))closeAddMenu()});
   $("addBtn").onclick=function(){var q=query.trim();openWalkin(/^\d{4}$/.test(q)?q:"",/^\d{4}$/.test(q)||!q?"":q)};
   $("wiCancel").onclick=closeWalkin;
   $("wiCode").oninput=function(){this.value=this.value.replace(/\D/g,"").slice(0,4)};
@@ -900,13 +914,13 @@ var CONFIG = {
   function cfLink(r){return location.origin+"/confirm?t="+encodeURIComponent(r.token||("demo-"+r.code))}
   function cfMsg(r){
     var e=evById(curEv)||{},ar=r.lang==="ar",loc=ar?"ar-EG":"en-GB",first=String(r.name||"").split(/\s+/)[0];
-    var d=e.date?new Date(e.date):null,ds=d&&!isNaN(d)?d.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long"})+" · "+d.toLocaleTimeString(loc,{hour:"numeric",minute:"2-digit"}):"";
+    var d=e.date?new Date(e.date):null,ds=d&&!isNaN(d)?d.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long"}):"";
     var when=[ds?"📅 "+ds:"",e.location?"📍 "+e.location:""].filter(Boolean).join("  ");
     if(ar)return "أهلاً "+first+" 👋🌴\n\n"+(e.name||"الرحلة")+" قرّبت جداً وإحنا متحمسين جداً! 🎉"+(when?"\n"+when:"")+"\n\nحجزنالك مكان ومستنيينك تكون معانا 💛 من فضلك خد ٣٠ ثانية وأكّد حضورك من هنا:\n👉 "+cfLink(r)
-      +"\n\n📩 بعد ما تأكّد، هنبعتلك رسالة تانية فيها ميعاد التجمّع وكل تفاصيل الرحلة."+"\n\n⚠️ *سياسة الإلغاء:* بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم خصم *تكلفة الرحلة كاملة* من مرتبك الجاي."
+      +"\n\n📩 قبل الرحلة هنبعتلك رسالة تانية فيها ميعاد التجمّع وكل تفاصيل الرحلة."+"\n\n⚠️ *سياسة الإلغاء:* بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم خصم *تكلفة الرحلة كاملة* من مرتبك الجاي."
       +"\n\nمش هتقدر تيجي؟ ولا يهمك، افتح الرابط واختار \"مش هقدر أحضر\" عشان نديّ مكانك لزميل تاني.\n\nنشوفك هناك! 🚌☀️\nفريق الموارد البشرية - Intercom";
     return "Hi "+first+" 👋🌴\n\n"+(e.name||"Our trip")+" is almost here and we're so excited! 🎉"+(when?"\n"+when:"")+"\n\nWe've saved you a spot and can't wait to see you there 💛 Please take 30 seconds to confirm you're coming:\n👉 "+cfLink(r)
-      +"\n\n📩 Once you confirm, we'll send you another message with the meeting time and all the trip details."+"\n\n⚠️ *Cancellation policy:* once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the *full trip cost* will be deducted from your next salary."
+      +"\n\n📩 Closer to the trip, we'll send you another message with the meeting time and all the trip details."+"\n\n⚠️ *Cancellation policy:* once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the *full trip cost* will be deducted from your next salary."
       +"\n\nCan't make it? No worries, just open the link and choose \"I can't come\" so we can give your seat to a colleague.\n\nSee you there! 🚌☀️\nIntercom HR Team";
   }
   var cfSkipped={};
@@ -975,7 +989,7 @@ var CONFIG = {
   $("dlCancel").onclick=closeDeadline;
   $("dlClear").onclick=function(){saveDeadline("")};
   $("dlSave").onclick=function(){var v=$("dlIn").value;if(!v)return toast("Pick a date and time first.",true);saveDeadline(new Date(v).toISOString())};
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeWalkin();closeReg();closeCf();closeDeadline();closePhone();closeEvent();$("lkScrim").classList.remove("show")}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeAddMenu();closeWalkin();closeReg();closeCf();closeDeadline();closePhone();closeEvent();$("lkScrim").classList.remove("show")}});
   [$("wiScrim"),$("rgScrim"),$("cfScrim"),$("dlScrim"),$("phScrim"),$("delScrim"),$("evScrim"),$("lkScrim")].forEach(function(s){s.addEventListener("mousedown",function(e){if(e.target===s)s.classList.remove("show")})});
 
 
