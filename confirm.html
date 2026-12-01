@@ -135,7 +135,7 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
   function render(){
     document.documentElement.lang=L;document.documentElement.dir=t("dir");
     $("lng").textContent=t("sw");$("eyebrow").textContent=t("eyebrow");
-    if(D&&D.event){$("evName").textContent=D.event.name||"";var m=[];if(evDate())m.push("📅 "+esc(evDate())+(evTime()?" · "+esc(evTime()):""));if(D.event.location)m.push("📍 "+esc(D.event.location));$("meta").innerHTML=m.map(function(x){return "<span>"+x+"</span>"}).join("")}
+    if(D&&D.event){$("evName").textContent=D.event.name||"";var m=[];if(evDate())m.push("📅 "+esc(evDate()));if(D.event.location)m.push("📍 "+esc(D.event.location));$("meta").innerHTML=m.map(function(x){return "<span>"+x+"</span>"}).join("")}
     ["q1","yesB","yesS","noB","noS","q2"].forEach(function(k){$(k).textContent=t(k)});
     $("hi").innerHTML=fill(t("hi"));$("polP").textContent=t("polP");$("acceptT").textContent=t("accept");
     if(state==="form"){$("lead").textContent=D.status==="no"?t("wasNo"):t("lead");paintBtn()}
