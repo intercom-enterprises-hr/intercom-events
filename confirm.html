@@ -37,9 +37,7 @@ html[dir=rtl] .q{letter-spacing:0;font-size:15px}
 .opt[aria-checked=true].yes{border-color:var(--green);background:#eef8f2}
 .opt[aria-checked=true].no{border-color:var(--k90);background:var(--k5)}
 .policy{margin-top:18px;border:1px solid #f0d98a;border-inline-start:4px solid var(--yellow);background:#FFF8E6;padding:16px;border-radius:2px}
-.policy h3{font-size:16px;color:#5d4500;margin-bottom:6px}
 .policy p{font-size:15px;color:#4a3a00}
-.policy .fee{font-weight:700;color:var(--red-d);white-space:nowrap}
 .chk{display:flex;gap:12px;align-items:flex-start;margin-top:14px;cursor:pointer;font-size:15px}
 .chk input{width:22px;height:22px;margin-top:1px;accent-color:var(--green);flex:none}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;font:500 16px/1 inherit;font-family:inherit;letter-spacing:.04em;background:var(--red);color:#fff;border:0;padding:18px;border-radius:2px;cursor:pointer;margin-top:22px;transition:background .2s}
@@ -76,7 +74,7 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
     </div>
     <div class="hide" id="polBox">
       <div class="q" id="q2"></div>
-      <div class="policy"><h3 id="polH"></h3><p id="polP"></p></div>
+      <div class="policy"><p id="polP"></p></div>
       <label class="chk"><input type="checkbox" id="accept"><span id="acceptT"></span></label>
     </div>
     <button class="btn" id="send" type="button" disabled></button>
@@ -96,9 +94,9 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
   var T={
     en:{dir:"ltr",sw:"العربية",eyebrow:"Intercom • Confirm your spot",hi:"Hi {name}! 👋",lead:"We've saved you a spot and we'd love to have you with us. It takes 30 seconds.",
       q1:"Will you join us?",yesB:"Yes, I'm coming! 🎉",yesS:"Count me in",noB:"I can't come",noS:"Give my seat to a colleague",
-      q2:"Cancellation policy",polH:"Please read before you confirm",
-      polP:"Once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the full trip cost of <span class=\"fee\">{fee}</span> will be charged to you.",
-      accept:"I have read the cancellation policy and I agree to pay the full cost of {fee} if I cancel or don't show up after confirming.",
+      q2:"Cancellation policy",
+      polP:"Once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the full trip cost will be deducted from your next salary.",
+      accept:"I have read the cancellation policy and I agree that the full trip cost will be deducted from my next salary if I cancel or don't show up after confirming.",
       sendYes:"Confirm my spot",sendNo:"Send my answer",pick:"Choose an answer",
       needAccept:"Please tick the box to accept the cancellation policy.",
       okYesH:"You're all set! 🎉",okYesP:"Your spot is confirmed. See you on {date}!",
@@ -110,9 +108,9 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
       net:"No connection. Please try again.",fail:"Something went wrong. Please try again.",egp:" EGP",loc:"en-GB"},
     ar:{dir:"rtl",sw:"English",eyebrow:"Intercom • أكّد حضورك",hi:"أهلاً {name}! 👋",lead:"حجزنالك مكان ومستنيينك تكون معانا. التأكيد مش هياخد غير ٣٠ ثانية.",
       q1:"هتكون معانا؟",yesB:"أيوه، جاي! 🎉",yesS:"احسبوني معاكم",noB:"مش هقدر أحضر",noS:"ادّوا مكاني لزميل تاني",
-      q2:"سياسة الإلغاء",polH:"من فضلك اقرأ قبل ما تأكّد",
-      polP:"بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم تحميلك تكلفة الرحلة كاملة وهي <span class=\"fee\">{fee}</span>.",
-      accept:"قرأت سياسة الإلغاء وموافق إني أتحمّل التكلفة كاملة ({fee}) لو لغيت أو ماحضرتش بعد التأكيد.",
+      q2:"سياسة الإلغاء",
+      polP:"بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم خصم تكلفة الرحلة كاملة من مرتبك الجاي.",
+      accept:"قرأت سياسة الإلغاء وموافق إن تكلفة الرحلة كاملة تتخصم من مرتبي الجاي لو لغيت أو ماحضرتش بعد التأكيد.",
       sendYes:"أكّد حضوري",sendNo:"ابعت ردّي",pick:"اختار إجابة",
       needAccept:"من فضلك علّم على المربع للموافقة على سياسة الإلغاء.",
       okYesH:"تمام كده! 🎉",okYesP:"حضورك اتأكّد. نشوفك يوم {date}!",
@@ -129,9 +127,8 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
   var token="";try{token=new URLSearchParams(location.search).get("t")||""}catch(e){}
   var L="en",D=null,ans="",state="";
   function t(k){return T[L][k]}
-  function fill(s){return String(s).replace("{name}",esc(D&&D.name?String(D.name).split(/\s+/)[0]:"")).replace(/\{fee\}/g,fee()).replace("{date}",evDate(true)).replace("{when}",D&&D.confirmed_at?new Date(D.confirmed_at).toLocaleDateString(t("loc"),{day:"numeric",month:"long"}):"")}
-  function fee(){var f=D&&D.event&&+D.event.fee;return f?Number(f).toLocaleString(t("loc"))+t("egp"):""}
-  function hasFee(){return !!(D&&D.event&&+D.event.fee>0)}
+  function fill(s){return String(s).replace("{name}",esc(D&&D.name?String(D.name).split(/\s+/)[0]:"")).replace("{date}",evDate(true)).replace("{when}",D&&D.confirmed_at?new Date(D.confirmed_at).toLocaleDateString(t("loc"),{day:"numeric",month:"long"}):"")}
+  function hasFee(){return true}
   function evDate(short){var d=D&&D.event&&D.event.date;if(!d)return "";var x=new Date(d);return isNaN(x)?"":x.toLocaleDateString(t("loc"),short?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
   function evTime(){var d=D&&D.event&&D.event.date;if(!d)return "";var x=new Date(d);return isNaN(x)?"":x.toLocaleTimeString(t("loc"),{hour:"numeric",minute:"2-digit"})}
   function show(id){["loading","form","done"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
@@ -139,8 +136,8 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
     document.documentElement.lang=L;document.documentElement.dir=t("dir");
     $("lng").textContent=t("sw");$("eyebrow").textContent=t("eyebrow");
     if(D&&D.event){$("evName").textContent=D.event.name||"";var m=[];if(evDate())m.push("📅 "+esc(evDate())+(evTime()?" · "+esc(evTime()):""));if(D.event.location)m.push("📍 "+esc(D.event.location));$("meta").innerHTML=m.map(function(x){return "<span>"+x+"</span>"}).join("")}
-    ["q1","yesB","yesS","noB","noS","q2","polH"].forEach(function(k){$(k).textContent=t(k)});
-    $("hi").innerHTML=fill(t("hi"));$("polP").innerHTML=fill(t("polP"));$("acceptT").textContent=fill(t("accept")).replace(/<[^>]+>/g,"");
+    ["q1","yesB","yesS","noB","noS","q2"].forEach(function(k){$(k).textContent=t(k)});
+    $("hi").innerHTML=fill(t("hi"));$("polP").textContent=t("polP");$("acceptT").textContent=t("accept");
     if(state==="form"){$("lead").textContent=D.status==="no"?t("wasNo"):t("lead");paintBtn()}
     if(state&&state!=="form")done(state);
   }
@@ -148,7 +145,7 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
   function done(k){state=k;var m={okYes:["🎉","okYesH","okYesP"],okNo:["💙","okNoH","okNoP"],wasYes:["✅","wasYesH","wasYesP"],bad:["🔗","","bad"],over:["🌅","","over"]}[k];
     $("dIcon").textContent=m[0];$("dH").textContent=m[1]?fill(t(m[1])):"";$("dP").textContent=fill(t(m[2]));show("done")}
   document.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){ans=b.dataset.a;document.querySelectorAll(".opt").forEach(function(x){x.setAttribute("aria-checked",String(x===b))});$("err").textContent="";paintBtn()}});
-  $("lng").onclick=function(){L=L==="en"?"ar":"en";try{localStorage.setItem("confirm_lang",L)}catch(e){}render()};
+  $("lng").onclick=function(){L=L==="en"?"ar":"en";render()};
   $("send").onclick=function(){
     if(!ans)return;
     if(ans==="yes"&&hasFee()&&!$("accept").checked){$("err").textContent=t("needAccept");return}
@@ -163,8 +160,7 @@ footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
   if(!/^[0-9a-f-]{36}$/i.test(token)){done("bad");return}
   rpc("confirm_info",{p_token:token}).then(function(d){
     if(!d||!d.ok){done("bad");return}
-    D=d;var saved=null;try{saved=localStorage.getItem("confirm_lang")}catch(e){}
-    L=saved==="ar"||saved==="en"?saved:(d.lang==="ar"?"ar":"en");
+    D=d;L=d.lang==="ar"?"ar":"en";
     var over=d.event&&d.event.date&&new Date(d.event.date)<new Date(Date.now()-12*36e5);
     state=d.status==="yes"?"wasYes":over?"over":"form";
     if(state==="form")show("form");

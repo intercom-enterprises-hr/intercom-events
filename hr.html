@@ -353,7 +353,6 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     <div class="field"><label class="lab" for="evLoc">Location</label><input class="inp" id="evLoc" placeholder="e.g. Ain Sokhna"></div>
     <div class="field"><label class="lab" for="evCost">Cost</label><input class="inp" id="evCost" placeholder="Free"></div>
   </div>
-  <div class="field"><label class="lab" for="evFee">Cancellation fee (EGP)</label><input class="inp" id="evFee" type="number" min="0" step="50" placeholder="e.g. 2500 (leave empty for no fee)"></div>
   <div class="field"><label class="lab" for="evTag">Tagline</label><input class="inp" id="evTag" placeholder="One fun line about the day"></div>
   <div class="two">
     <div class="field"><label class="lab" for="evTheme">Look</label><select class="inp" id="evTheme"><option value="desert">Desert</option><option value="beach">Beach</option><option value="classic">Classic Intercom</option></select></div>
@@ -508,7 +507,6 @@ var CONFIG = {
       .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||"auth");return j})})
   }
   function token(){
-    return Promise.resolve(CONFIG.SUPABASE_KEY); /* open access: no HR sign-in */
     if(!SESS)return Promise.reject(new Error("auth"));
     if(Date.now()<SESS.exp)return Promise.resolve(SESS.access);
     return authCall("refresh_token",{refresh_token:SESS.refresh}).then(function(j){saveSess(j);return SESS.access}).catch(function(e){clearSess();showLogin();throw new Error("auth")})
@@ -521,7 +519,8 @@ var CONFIG = {
       if(opt.prefer)h.Prefer=opt.prefer;
       return fetch(base()+"/rest/v1/"+path,{method:opt.method||"GET",headers:h,body:opt.body!==undefined?JSON.stringify(opt.body):undefined,signal:ctl?ctl.signal:undefined}).then(function(r){
         clearTimeout(to);
-        if(r.status===401||r.status===403&&!opt.soft){throw new Error("auth")}
+        if(r.status===401){clearSess();showLogin();throw new Error("auth")}
+        if(r.status===403&&!opt.soft){throw new Error("auth")}
         if(r.status===409)return {__dup:true};
         if(!r.ok)throw new Error("http "+r.status);
         return r.status===204?[]:r.json().catch(function(){return []})
@@ -601,9 +600,9 @@ var CONFIG = {
 
   /* ---------- login ---------- */
   var timer=null;
-  function showLogin(){clearInterval(timer);timer=null;$("auScrim").classList.add("show");$("liveTxt").textContent="Signed out";setTimeout(function(){$("auMail").focus()},60)}
+  function showLogin(){clearInterval(timer);timer=null;$("logout").style.display="none";$("auScrim").classList.add("show");$("liveTxt").textContent="Signed out";setTimeout(function(){$("auMail").focus()},60)}
   function startLive(){
-    $("auScrim").classList.remove("show");$("liveTxt").textContent="Connecting";
+    $("auScrim").classList.remove("show");$("logout").style.display="";$("logout").title=SESS&&SESS.email?"Signed in as "+SESS.email:"";$("liveTxt").textContent="Connecting";
     curEv=lsGet("events_hr_cur")||"";renderAll();load(false);
     clearInterval(timer);timer=setInterval(function(){load(true)},8000);
   }
@@ -611,8 +610,9 @@ var CONFIG = {
     var m=$("auMail").value.trim(),pw=$("auPass").value,e=$("auErr"),b=$("auGo");
     if(!m||!pw){e.textContent="Please enter your email and password.";e.className="err show";return}
     b.disabled=true;e.className="err";
-    authCall("password",{email:m,password:pw}).then(function(j){saveSess(j);b.disabled=false;$("auPass").value="";startLive()})
-      .catch(function(x){b.disabled=false;e.textContent="That email or password isn't right.";e.className="err show"})
+    authCall("password",{email:m,password:pw}).then(function(j){saveSess(j);return sb("rpc/is_hr",{method:"POST",body:{}})})
+      .then(function(ok){b.disabled=false;if(ok!==true){clearSess();e.textContent="This account doesn't have access to the HR system. Ask the HR admin to add it.";e.className="err show";return}$("auPass").value="";startLive()})
+      .catch(function(x){b.disabled=false;if(SESS)return;e.textContent="That email or password isn't right.";e.className="err show"})
   }
   $("auGo").onclick=doLogin;
   $("auPass").onkeydown=function(e){if(e.key==="Enter")doLogin()};
@@ -900,14 +900,13 @@ var CONFIG = {
   function cfLink(r){return location.origin+"/confirm?t="+encodeURIComponent(r.token||("demo-"+r.code))}
   function cfMsg(r){
     var e=evById(curEv)||{},ar=r.lang==="ar",loc=ar?"ar-EG":"en-GB",first=String(r.name||"").split(/\s+/)[0];
-    var d=e.date?new Date(e.date):null,ds=d&&!isNaN(d)?d.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long"}):"";
-    var fee=+e.fee>0?Number(e.fee).toLocaleString(loc):"";
+    var d=e.date?new Date(e.date):null,ds=d&&!isNaN(d)?d.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long"})+" · "+d.toLocaleTimeString(loc,{hour:"numeric",minute:"2-digit"}):"";
     var when=[ds?"📅 "+ds:"",e.location?"📍 "+e.location:""].filter(Boolean).join("  ");
     if(ar)return "أهلاً "+first+" 👋🌴\n\n"+(e.name||"الرحلة")+" قرّبت جداً وإحنا متحمسين جداً! 🎉"+(when?"\n"+when:"")+"\n\nحجزنالك مكان ومستنيينك تكون معانا 💛 من فضلك خد ٣٠ ثانية وأكّد حضورك من هنا:\n👉 "+cfLink(r)
-      +(fee?"\n\n⚠️ *سياسة الإلغاء:* بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم تحميلك تكلفة الرحلة كاملة وهي *"+fee+" جنيه*.":"")
+      +"\n\n📩 بعد ما تأكّد، هنبعتلك رسالة تانية فيها ميعاد التجمّع وكل تفاصيل الرحلة."+"\n\n⚠️ *سياسة الإلغاء:* بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم خصم *تكلفة الرحلة كاملة* من مرتبك الجاي."
       +"\n\nمش هتقدر تيجي؟ ولا يهمك، افتح الرابط واختار \"مش هقدر أحضر\" عشان نديّ مكانك لزميل تاني.\n\nنشوفك هناك! 🚌☀️\nفريق الموارد البشرية - Intercom";
     return "Hi "+first+" 👋🌴\n\n"+(e.name||"Our trip")+" is almost here and we're so excited! 🎉"+(when?"\n"+when:"")+"\n\nWe've saved you a spot and can't wait to see you there 💛 Please take 30 seconds to confirm you're coming:\n👉 "+cfLink(r)
-      +(fee?"\n\n⚠️ *Cancellation policy:* once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the full trip cost of *"+fee+" EGP* will be charged to you.":"")
+      +"\n\n📩 Once you confirm, we'll send you another message with the meeting time and all the trip details."+"\n\n⚠️ *Cancellation policy:* once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the *full trip cost* will be deducted from your next salary."
       +"\n\nCan't make it? No worries, just open the link and choose \"I can't come\" so we can give your seat to a colleague.\n\nSee you there! 🚌☀️\nIntercom HR Team";
   }
   var cfSkipped={};
@@ -918,7 +917,7 @@ var CONFIG = {
     var yes=all.filter(function(r){return r.cStatus==="yes"}).length,no=all.filter(function(r){return r.cStatus==="no"}).length;
     var wait=pool.filter(function(r){return r.cSent}).length,nophone=pool.filter(function(r){return !digits(r.phone)}).length,toSend=pool.filter(function(r){return !r.cSent&&digits(r.phone)}).length;
     $("cfStats").innerHTML='<span><b>'+toSend+'</b> to send</span><span><b>'+wait+'</b> waiting for reply</span><span><b>'+yes+'</b> confirmed</span><span><b>'+no+'</b> can\'t come</span>'+(nophone?'<span><b>'+nophone+'</b> without a mobile</span>':'')+(deptF?'<span>Department: <b>'+esc(deptF)+'</b></span>':'');
-    $("cfWarn").innerHTML=(+e.fee>0?'':'<div class="cfwarn">No cancellation fee is set for this event, so the message and page won\'t mention the policy. Set it from <b>Edit</b> on the event.</div>')+(nophone?'<div class="cfwarn">'+nophone+' confirmed people have no mobile number. Add one with the edit button on their row.</div>':'');
+    $("cfWarn").innerHTML=(nophone?'<div class="cfwarn">'+nophone+' confirmed people have no mobile number. Add one with the edit button on their row.</div>':'');
     var r=q[0];
     if(!r){$("cfBody").innerHTML='<div class="cfnext"><b>All done 🎉</b><div class="m">'+(pool.length?'Everyone in the queue has their link. Tick the box above to resend to people who haven\'t answered.':'No one is waiting for a confirmation link.')+'</div></div>';$("cfSend").disabled=true;$("cfSkip").disabled=true;return}
     $("cfSend").disabled=false;$("cfSkip").disabled=false;
@@ -1282,7 +1281,7 @@ var CONFIG = {
     $("evH").textContent=e?"Edit event":"New event";
     $("evName").value=e?e.name:"";$("evName").disabled=!!e;
     $("evDate").value=e&&e.date?toLocalDT(e.date):"";$("evCd").checked=!!(e&&e.countdown);$("evDl").value=e&&e.deadline?toLocalDT(e.deadline):"";
-    $("evLoc").value=e?e.location:"";$("evFee").value=e&&e.fee?e.fee:"";$("evCost").value=e?e.cost:"Free";$("evTag").value=e?e.tagline:"";
+    $("evLoc").value=e?e.location:"";$("evCost").value=e?e.cost:"Free";$("evTag").value=e?e.tagline:"";
     $("evTheme").value=e?e.theme:"classic";$("evStatus").value=e?e.status:"open";
     $("evProg").value=e?(e.program||[]).map(function(p){return [p.title,p.text,p.time,p.scene].join(" | ")}).join("\n"):"";
     $("evErr").className="err";$("evScrim").classList.add("show");
@@ -1299,7 +1298,7 @@ var CONFIG = {
     if(!prog.length)return bad("Add at least one stop to the program.");
     var dlv=$("evDl").value;
     var btn=$("evSave");btn.disabled=true;
-    api({action:"saveevent",event:"",id:editing,isnew:editing?"":"1",name:name,date:$("evDate").value?new Date($("evDate").value).toISOString():"",countdown:$("evCd").checked?"1":"",deadline:dlv?new Date(dlv).toISOString():"",location:$("evLoc").value.trim(),cost:$("evCost").value.trim(),fee:$("evFee").value.trim(),tagline:$("evTag").value.trim(),theme:$("evTheme").value,status:$("evStatus").value,program:JSON.stringify(prog)}).then(function(res){
+    api({action:"saveevent",event:"",id:editing,isnew:editing?"":"1",name:name,date:$("evDate").value?new Date($("evDate").value).toISOString():"",countdown:$("evCd").checked?"1":"",deadline:dlv?new Date(dlv).toISOString():"",location:$("evLoc").value.trim(),cost:$("evCost").value.trim(),tagline:$("evTag").value.trim(),theme:$("evTheme").value,status:$("evStatus").value,program:JSON.stringify(prog)}).then(function(res){
       btn.disabled=false;
       if(!res||!res.ok)return bad(res&&res.error==="duplicate"?"An event with this name already exists.":"Couldn't save. Please try again.");
       closeEvent();toast(editing?"Event updated":"Event created 🎉");
@@ -1358,7 +1357,7 @@ var CONFIG = {
     if(curEv!=="all"&&!evById(curEv))curEv=events[0].id;
     load(true);
   }else{
-    startLive(); /* open access: no HR sign-in */
+    loadSess();if(SESS)startLive();else showLogin();
   }
 })();
 </script>
