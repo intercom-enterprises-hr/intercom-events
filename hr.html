@@ -83,7 +83,9 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 @keyframes tick{40%{transform:scale(1.25);color:var(--red)}}
 
 .bar{display:grid;gap:12px;margin:26px 0 14px}
-@media(min-width:900px){.bar{grid-template-columns:1fr minmax(190px,250px) auto}}
+@media(min-width:900px){.bar{grid-template-columns:minmax(240px,1fr) minmax(180px,240px) minmax(200px,260px)}.bar .btns{grid-column:1/-1}}
+@media(min-width:601px) and (max-width:899px){.bar{grid-template-columns:1fr 1fr}.bar .search,.bar .btns{grid-column:1/-1}}
+.addwrap .btn{flex:1 1 auto;width:100%}
 .bar .btns{display:flex;gap:8px;flex-wrap:wrap}.bar .btns .btn{flex:1 1 auto;white-space:nowrap}
 @media(max-width:600px){.bar .btns{display:grid;grid-template-columns:1fr 1fr}.bar .btns .btn{flex:1 1 0;padding-left:6px;padding-right:6px;font-size:12px;letter-spacing:.04em}}
 .bar .dsel{max-width:none;font-size:15px;padding:15px 36px 15px 14px;height:100%}
@@ -297,6 +299,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" placeholder="Search by code or name" autocomplete="off" inputmode="search" aria-label="Search employees"></label>
     <select class="sel dsel" id="dSel" aria-label="Filter by department"></select>
+    <select class="sel dsel" id="cfF" aria-label="Filter by confirmation link"></select>
     <div class="btns">
     <div class="addwrap"><button class="btn" id="addMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">＋ Add <span class="caret">▾</span></button>
       <div class="addmenu" id="addMenu" role="menu">
@@ -436,7 +439,12 @@ var CONFIG = {
   var NODEPT="Not set";
   function deptOf(r){return String(r.dept||"").trim()||NODEPT}
   function allRows(){return rows}
-  function shown(){return deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows}
+  var cfF="";
+  var CFF=[["","Confirmation: everyone"],["ok","✔ Confirmed by link"],["wt","⏳ Link sent, waiting"],["no","✗ Can't come (link)"],["ns","✉ Link not sent yet"]];
+  function cfState(r){if(r.cStatus==="yes")return "ok";if(r.cStatus==="no")return "no";if(r.cSent)return "wt";return eff(r)==="confirmed"?"ns":""}
+  function byDept(){return deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows}
+  function shown(){var R=byDept();return cfF?R.filter(function(r){return cfState(r)===cfF}):R}
+  function renderCfF(){var R=byDept(),sel=$("cfF");if(!sel)return;sel.innerHTML=CFF.map(function(o){var n=o[0]?R.filter(function(r){return cfState(r)===o[0]}).length:R.length;return '<option value="'+o[0]+'"'+(cfF===o[0]?" selected":"")+">"+o[1]+" ("+n+")</option>"}).join("")}
 
   /* ---------- helpers ---------- */
   function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML}
@@ -637,6 +645,7 @@ var CONFIG = {
   function isLate(r){if(r.source==="HR late")return true;if(r.source==="HR")return false;var dl=dlOf(r);return !!(dl&&r.registeredAt&&new Date(r.registeredAt)>new Date(dl))}
   function eff(r){
     if(r.status)return r.status;
+    if(r.cStatus==="no")return "apol_after";
     if(r.source==="Walk-in"||r.attending==="Walk-in")return "walkin";
     if(r.attending==="Yes")return "confirmed";
     if(r.attending==="No")return isLate(r)?"apol_after":"apol_before";
@@ -672,6 +681,7 @@ var CONFIG = {
     $("tabs").querySelectorAll(".tab").forEach(function(t){t.onclick=function(){setFilter(t.dataset.f)}});
   }
   function setFilter(f){filter=f;renderTabs();renderList()}
+  var _rt=renderTabs;renderTabs=function(){renderCfF();_rt()};
   function visible(){
     var q=query.trim().toLowerCase(),f=fn(filter);
     return shown().filter(function(r){return f(r)&&(!q||r.code.indexOf(q)>-1||r.name.toLowerCase().indexOf(q)>-1)})
@@ -812,6 +822,7 @@ var CONFIG = {
   function renderDeptSel(){var h=deptOptions(),d=$("dSel");if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}d.value=deptF}
   function setDept(v){deptF=v||"";renderAll()}
   $("dSel").onchange=function(){setDept(this.value)};
+  $("cfF").onchange=function(){cfF=this.value;renderAll()};
   function renderAll(){renderEvBar();renderDeptSel();renderStats();renderTabs();renderList();showView()}
   function setEvent(id){curEv=id;lsSet("events_hr_cur",id);filter="all";deptF="";query="";$("q").value="";rows=[];renderAll();return load(false)}
 
