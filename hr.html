@@ -128,7 +128,7 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .lnk .lab2{flex:none;font:500 11px 'Roboto',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#77777a;margin-right:4px}
 .lchip{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 12.5px 'Roboto',Arial,sans-serif;padding:6px 11px;border-radius:99px;border:1px solid var(--k10);background:var(--k5);color:var(--k90);cursor:pointer}
 .lchip i{width:8px;height:8px;border-radius:50%;background:#b9b9bb}
-.lchip.ok i{background:#1f8a4c}.lchip.wt i{background:var(--yellow)}.lchip.no i{background:var(--red)}.lchip.ns i{background:#b9b9bb}
+.lchip.any i{display:none}.lchip.ok i{background:#1f8a4c}.lchip.wt i{background:var(--yellow)}.lchip.no i{background:var(--red)}.lchip.ns i{background:#b9b9bb}
 .lchip small{opacity:.65}
 .lchip:hover{border-color:var(--k90)}
 .lchip.on{background:var(--k90);border-color:var(--k90);color:#fff}.lchip.on small{opacity:.8}
@@ -447,12 +447,13 @@ var CONFIG = {
   function deptOf(r){return String(r.dept||"").trim()||NODEPT}
   function allRows(){return rows}
   var cfF="";
-  var CFF=[["ok","Confirmed"],["wt","Waiting for reply"],["no","Can't come"],["ns","Not sent yet"]];
+  var CFF=[["any","All"],["ok","Confirmed"],["wt","Waiting for reply"],["no","Can't come"],["ns","Not sent yet"]];
   function cfState(r){if(r.cStatus==="yes")return "ok";if(r.cStatus==="no")return "no";if(r.cSent)return "wt";return eff(r)==="confirmed"?"ns":""}
   function byDept(){return deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows}
-  function shown(){var R=byDept();return cfF?R.filter(function(r){return cfState(r)===cfF}):R}
+  function cfMatch(r){var st=cfState(r);return cfF==="any"?!!st:st===cfF}
+  function shown(){var R=byDept();return cfF?R.filter(cfMatch):R}
   function renderCfF(){var R=byDept(),box=$("lnk");if(!box)return;
-    box.innerHTML='<span class="lab2">Confirmation link</span>'+CFF.map(function(o){var n=R.filter(function(r){return cfState(r)===o[0]}).length;return '<button type="button" class="lchip '+o[0]+(cfF===o[0]?" on":"")+'" data-c="'+o[0]+'" aria-pressed="'+(cfF===o[0])+'"><i></i>'+o[1]+" <small>"+n+"</small></button>"}).join("");
+    box.innerHTML='<span class="lab2">Confirmation link</span>'+CFF.map(function(o){var n=R.filter(function(r){var st=cfState(r);return o[0]==="any"?!!st:st===o[0]}).length;return '<button type="button" class="lchip '+o[0]+(cfF===o[0]?" on":"")+'" data-c="'+o[0]+'" aria-pressed="'+(cfF===o[0])+'"><i></i>'+o[1]+" <small>"+n+"</small></button>"}).join("");
     box.querySelectorAll(".lchip").forEach(function(c){c.onclick=function(){cfF=cfF===c.dataset.c?"":c.dataset.c;renderAll()}})}
 
   /* ---------- helpers ---------- */
