@@ -136,6 +136,11 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .c-confirmed{background:#E6F0FA;color:var(--blue);border-color:#bcd6ee}
 .c-late{background:#FFF3CD;color:#7a5b00;border-color:#f0d98a}
 .lt{display:inline-block;margin-top:4px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;background:#FFF3CD;color:#7a5b00;border:1px solid #f0d98a}
+.lt.ok{background:#E7F5EC;color:#1f6b3d;border-color:#b5dfc4}.lt.no{background:#F1F1F2;color:#555;border-color:#dcdcdd}.lt.wt{background:#E8F0FA;color:#00468a;border-color:#bcd3ee}.lt+.lt{margin-inline-start:6px}
+.cfnext{border:1px solid var(--k10);padding:14px;margin:12px 0;background:#fafafa}.cfnext b{font-size:17px}.cfnext .m{font-size:13px;color:#77777a;margin-top:2px}
+.cfmsg{width:100%;min-height:150px;font:400 13px/1.45 Roboto,Arial,sans-serif;padding:10px;border:1px solid #d6d6d7;margin-top:10px;resize:vertical;background:#fff}
+.cfstats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#555;margin:6px 0 4px}.cfstats b{color:#222}
+.cfwarn{background:#FFF3CD;border:1px solid #f0d98a;color:#5d4500;padding:8px 10px;font-size:13px;margin:8px 0}
 .rghint{font-size:12px;color:#77777a;margin:-6px 0 14px}
 .c-apol{background:var(--k5);color:var(--k90);border-color:#cfcfd0}
 .c-after{background:#FDE8E8;color:var(--red-d);border-color:#f7b9bb}
@@ -289,6 +294,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     <button class="btn" id="regBtn" title="Register an employee for this event">＋ Add employee</button>
     <button class="btn" id="addBtn">＋ Add walk-in</button>
     <button class="btn ghost" id="refBtn">↻ Refresh</button>
+    <button class="btn ghost" id="cfBtn" title="Send WhatsApp confirmation links">✉ Confirmations</button>
     <button class="btn ghost" id="xlBtn" title="Download this event's list as an Excel file">⬇ Excel</button>
     </div>
   </div>
@@ -301,6 +307,15 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
   <div id="fbView" style="display:none"></div>
 </main>
 <footer>Intercom Enterprises &bull; Company Events HR tool</footer>
+
+<div class="scrim" id="cfScrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cfH">
+  <h3 id="cfH">Send confirmations</h3><p>Each person gets a WhatsApp message in their language with a personal link to confirm and accept the cancellation policy. WhatsApp opens with the message ready: press Send there, then come back for the next one.</p>
+  <div class="cfstats" id="cfStats"></div>
+  <div id="cfWarn"></div>
+  <label class="chk"><input type="checkbox" id="cfResend"><span>Also resend to people who got the link but haven't answered</span></label>
+  <div id="cfBody"></div>
+  <div class="btns"><button class="btn ghost" id="cfClose">Close</button><button class="btn ghost" id="cfSkip">Skip</button><button class="btn" id="cfSend">Send on WhatsApp ▸</button></div>
+</div></div>
 
 <div class="scrim" id="rgScrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rgH">
   <h3 id="rgH">Add an employee</h3><p>Register someone for this event on their behalf.</p>
@@ -338,6 +353,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     <div class="field"><label class="lab" for="evLoc">Location</label><input class="inp" id="evLoc" placeholder="e.g. Ain Sokhna"></div>
     <div class="field"><label class="lab" for="evCost">Cost</label><input class="inp" id="evCost" placeholder="Free"></div>
   </div>
+  <div class="field"><label class="lab" for="evFee">Cancellation fee (EGP)</label><input class="inp" id="evFee" type="number" min="0" step="50" placeholder="e.g. 2500 (leave empty for no fee)"></div>
   <div class="field"><label class="lab" for="evTag">Tagline</label><input class="inp" id="evTag" placeholder="One fun line about the day"></div>
   <div class="two">
     <div class="field"><label class="lab" for="evTheme">Look</label><select class="inp" id="evTheme"><option value="desert">Desert</option><option value="beach">Beach</option><option value="classic">Classic Intercom</option></select></div>
@@ -368,6 +384,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
   <div class="field"><label class="lab" for="phName">Full name</label><input class="inp" id="phName" autocomplete="off" placeholder="Employee name"></div>
   <div class="field"><label class="lab" for="phMail">Email</label><input class="inp" id="phMail" type="email" autocomplete="off" placeholder="name@intercom.com.eg"></div>
   <div class="field"><label class="lab" for="phDept">Department</label><select class="inp" id="phDept"></select></div>
+  <div class="field"><label class="lab" for="phLang">Message language</label><select class="inp" id="phLang"><option value="en">English</option><option value="ar">العربية (Arabic)</option></select></div>
   <div class="field"><label class="lab" for="phIn">Mobile number</label><input class="inp" id="phIn" type="tel" inputmode="tel" placeholder="01012345678"></div>
   <div class="err" id="phErr"></div>
   <div class="btns"><button class="btn ghost" id="phCancel">Cancel</button><button class="btn" id="phSave">Save</button></div>
@@ -459,16 +476,17 @@ var CONFIG = {
         if(a==="list"){var rr=ev==="all"?db.rows:db.rows.filter(function(x){return x.event===ev});var e1=db.events.filter(function(x){return x.id===ev})[0];return res({ok:true,rows:rr,events:db.events,deadline:e1?e1.deadline:""})}
         if(a==="checkin"||a==="undo"){if(!f)return res({ok:false,error:"not_found"});f.checkedInAt=a==="checkin"?now:"";persist();return res({ok:true})}
         if(a==="walkin")return res({ok:true});
+        if(a==="cfsent"){if(!f)return res({ok:false,error:"not_found"});f.cSent=new Date().toISOString();persist();return res({ok:true})}
         if(a==="register")return res(f?{ok:false,error:"exists"}:{ok:true});
         if(a==="setstatus"){if(!f)return res({ok:false,error:"not_found"});f.status=params.status;persist();return res({ok:true})}
         if(a==="delete"){if(!f)return res({ok:false,error:"not_found"});db.rows=db.rows.filter(function(x){return x!==f});persist();return res({ok:true})}
-        if(a==="setdetails"){if(!f)return res({ok:false,error:"not_found"});var ph2=String(params.phone||"").replace(/[^\d+]/g,"");f.name=params.name;f.email=params.email;f.dept=params.department||"";db.rows.forEach(function(x){if(x.code===c)x.phone=ph2});persist();return res({ok:true})}
+        if(a==="setdetails"){if(!f)return res({ok:false,error:"not_found"});var ph2=String(params.phone||"").replace(/[^\d+]/g,"");f.name=params.name;f.email=params.email;f.dept=params.department||"";db.rows.forEach(function(x){if(x.code===c){x.phone=ph2;x.lang=params.lang||"en"}});persist();return res({ok:true})}
         if(a==="setphone"){var ph=String(params.phone||"").replace(/[^\d+]/g,"");db.rows.forEach(function(x){if(x.code===c)x.phone=ph});persist();return res({ok:true})}
         if(a==="setdeadline"){var e2=db.events.filter(function(x){return x.id===ev})[0];if(e2)e2.deadline=params.deadline||"";persist();return res({ok:true})}
         if(a==="deleteevent"){var n0=db.events.length;db.events=db.events.filter(function(x){return x.id!==ev});if(db.events.length===n0)return res({ok:false,error:"event_not_found"});db.rows=db.rows.filter(function(x){return x.event!==ev});persist();return res({ok:true})}
         if(a==="saveevent"){
           var id=(params.id||params.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
-          var o={id:id,name:params.name,date:params.date||"",deadline:params.deadline||"",location:params.location||"",cost:params.cost||"",tagline:params.tagline||"",theme:params.theme||"classic",status:params.status||"open",countdown:params.countdown==="1",program:JSON.parse(params.program||"[]")};
+          var o={id:id,name:params.name,date:params.date||"",deadline:params.deadline||"",location:params.location||"",cost:params.cost||"",tagline:params.tagline||"",theme:params.theme||"classic",status:params.status||"open",countdown:params.countdown==="1",fee:params.fee||"",program:JSON.parse(params.program||"[]")};
           var ix=db.events.map(function(x){return x.id}).indexOf(id);
           if(ix>-1)db.events[ix]=o;else db.events.push(o);
           persist();return res({ok:true,id:id})
@@ -511,7 +529,7 @@ var CONFIG = {
     })
   }
   function slug(t){return String(t||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)}
-  function evOut(e){return {id:e.id,name:e.name,date:e.event_date||"",deadline:e.deadline||"",location:e.location||"",cost:e.cost||"",tagline:e.tagline||"",theme:e.theme,status:e.status,countdown:!!e.countdown,program:e.program||[]}}
+  function evOut(e){return {id:e.id,name:e.name,date:e.event_date||"",deadline:e.deadline||"",location:e.location||"",cost:e.cost||"",tagline:e.tagline||"",theme:e.theme,status:e.status,countdown:!!e.countdown,fee:e.cancel_fee==null?"":String(e.cancel_fee),program:e.program||[]}}
   function enc(x){return encodeURIComponent(x)}
   function live(p){
     var a=p.action,c=p.code,ev=p.event,now=new Date().toISOString();
@@ -520,10 +538,10 @@ var CONFIG = {
       return Promise.all([
         sb("events?select=*&order=event_date.desc.nullslast"),
         sb("registrations?select=*"+(ev&&ev!=="all"?"&event_id=eq."+enc(ev):"")+"&order=name.asc&limit=5000"),
-        sb("people?select=code,phone,department&limit=5000")
+        sb("people?select=code,phone,department,lang&limit=5000")
       ]).then(function(r){
-        var evs=r[0].map(evOut),ph={},pd={};r[2].forEach(function(x){ph[x.code]=x.phone||"";pd[x.code]=x.department||""});
-        var rr=r[1].map(function(x){return {code:x.code,name:x.name,email:x.email||"",attending:x.attending,registeredAt:x.registered_at||"",checkedInAt:x.checked_in_at||"",source:x.source,status:x.status||"",phone:ph[x.code]||"",dept:x.department||pd[x.code]||"",event:x.event_id}});
+        var evs=r[0].map(evOut),ph={},pd={},lg={};r[2].forEach(function(x){ph[x.code]=x.phone||"";pd[x.code]=x.department||"";lg[x.code]=x.lang||"en"});
+        var rr=r[1].map(function(x){return {code:x.code,name:x.name,email:x.email||"",attending:x.attending,registeredAt:x.registered_at||"",checkedInAt:x.checked_in_at||"",source:x.source,status:x.status||"",phone:ph[x.code]||"",dept:x.department||pd[x.code]||"",lang:lg[x.code]||"en",token:x.confirm_token||"",cStatus:x.confirm_status||"",cAt:x.confirmed_at||"",cSent:x.confirm_sent_at||"",policy:!!x.policy_accepted,event:x.event_id}});
         var e1=evs.filter(function(x){return x.id===ev})[0];
         return {ok:true,rows:rr,events:evs,deadline:e1?e1.deadline:""}
       })
@@ -541,7 +559,7 @@ var CONFIG = {
       var dn=String(p.name||"").trim(),dm=String(p.email||"").trim(),dp=String(p.phone||"").replace(/[^\d+]/g,""),dd=String(p.department||"").trim();
       return sb(rowQ,{method:"PATCH",prefer:"return=representation",body:{name:dn,email:dm,department:dd}}).then(function(r){
         if(!r.length)return {ok:false,error:"not_found"};
-        return sb("people",{method:"POST",prefer:"resolution=merge-duplicates",body:{code:c,name:dn,email:dm,phone:dp,department:dd,updated_at:now}}).then(okk)});
+        return sb("people",{method:"POST",prefer:"resolution=merge-duplicates",body:{code:c,name:dn,email:dm,phone:dp,department:dd,lang:p.lang==="ar"?"ar":"en",updated_at:now}}).then(okk)});
     }
     if(a==="setphone"){
       var ph=String(p.phone||"").replace(/[^\d+]/g,"");
@@ -561,6 +579,7 @@ var CONFIG = {
         }).then(okk)
       })
     }
+    if(a==="cfsent")return sb(rowQ,{method:"PATCH",prefer:"return=representation",body:{confirm_sent_at:now}}).then(function(r){return r.length?okk():{ok:false,error:"not_found"}});
     if(a==="register"){
       var rn=String(p.name||"").trim(),rm=String(p.email||"").trim(),rp=String(p.phone||"").replace(/[^\d+]/g,""),rd=String(p.department||"").trim();
       return sb(rowQ+"&select=id").then(function(ex){
@@ -573,7 +592,7 @@ var CONFIG = {
     }
     if(a==="saveevent"){
       var id=slug(p.id||p.name);if(!id||String(p.name||"").trim().length<3)return Promise.resolve({ok:false,error:"invalid_input"});
-      var o={id:id,name:String(p.name).trim(),event_date:p.date||null,deadline:p.deadline||null,location:p.location||"",cost:p.cost||"",tagline:p.tagline||"",theme:p.theme||"classic",status:p.status||"open",countdown:p.countdown==="1",program:JSON.parse(p.program||"[]")};
+      var o={id:id,name:String(p.name).trim(),event_date:p.date||null,deadline:p.deadline||null,location:p.location||"",cost:p.cost||"",tagline:p.tagline||"",theme:p.theme||"classic",status:p.status||"open",countdown:p.countdown==="1",cancel_fee:p.fee!==""&&p.fee!=null&&!isNaN(+p.fee)?+p.fee:null,program:JSON.parse(p.program||"[]")};
       if(p.isnew)return sb("events",{method:"POST",body:o}).then(function(r){return r&&r.__dup?{ok:false,error:"duplicate"}:{ok:true,id:id}});
       return sb("events?id=eq."+enc(id),{method:"PATCH",prefer:"return=representation",body:o}).then(function(r){return r.length?{ok:true,id:id}:{ok:false,error:"event_not_found"}});
     }
@@ -681,7 +700,7 @@ var CONFIG = {
         }
         return '<div class="row'+(inn?" in":"")+'">'
           +'<button class="tick'+(inn?" on":"")+'" data-c="'+esc(r.code)+'" aria-pressed="'+inn+'" aria-label="Check in '+esc(r.name)+'">✓</button>'
-          +'<div class="who"><b><span class="code">'+esc(r.code)+'</span>'+esc(r.name)+'</b>'+(r.dept?'<div class="dpt">'+esc(r.dept)+'</div>':'')+(r.attending==="Yes"&&isLate(r)?'<span class="lt">Registered after deadline</span>':'')+(inn?'<div class="meta2"><span class="here">Here at '+esc(fmtT(r.checkedInAt))+'</span></div>':'')+'</div>'
+          +'<div class="who"><b><span class="code">'+esc(r.code)+'</span>'+esc(r.name)+'</b>'+(r.dept?'<div class="dpt">'+esc(r.dept)+'</div>':'')+(r.attending==="Yes"&&isLate(r)?'<span class="lt">Registered after deadline</span>':'')+cfTag(r)+(inn?'<div class="meta2"><span class="here">Here at '+esc(fmtT(r.checkedInAt))+'</span></div>':'')+'</div>'
           +whenH
           +'<div class="stack">'+whenH+'<select class="sel s-'+s+'" data-c="'+esc(r.code)+'" aria-label="Status for '+esc(r.name)+'">'+opts+'</select></div>'
           +'<div class="act">'+ico+'<button class="ic del" data-del="'+esc(r.code)+'" aria-label="Delete '+esc(r.name)+'" title="Delete record">'+ICON_DEL+'</button></div></div>';
@@ -818,7 +837,7 @@ var CONFIG = {
 
   /* phone dialog */
   var phCode="";
-  function openPhone(c){var r=rows.filter(function(x){return x.code===c})[0];if(!r)return;phCode=c;$("phH").textContent="Edit "+r.code;$("phName").value=r.name||"";$("phMail").value=r.email||"";$("phIn").value=r.phone||"";$("phDept").innerHTML=deptPick(r.dept||"");$("phErr").className="err";$("phScrim").classList.add("show");setTimeout(function(){$("phName").focus()},50)}
+  function openPhone(c){var r=rows.filter(function(x){return x.code===c})[0];if(!r)return;phCode=c;$("phH").textContent="Edit "+r.code;$("phName").value=r.name||"";$("phMail").value=r.email||"";$("phIn").value=r.phone||"";$("phDept").innerHTML=deptPick(r.dept||"");$("phLang").value=r.lang==="ar"?"ar":"en";$("phErr").className="err";$("phScrim").classList.add("show");setTimeout(function(){$("phName").focus()},50)}
   function closePhone(){$("phScrim").classList.remove("show")}
   $("phCancel").onclick=closePhone;
   $("phSave").onclick=function(){
@@ -828,10 +847,10 @@ var CONFIG = {
     if(ml&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ml)){e.textContent="That email doesn't look right.";e.className="err show";return}
     if(v&&digits(v).length<10){e.textContent="That number looks too short.";e.className="err show";return}
     var btn=$("phSave");btn.disabled=true;pending++;
-    var dv=$("phDept").value;api({action:"setdetails",code:phCode,name:nm,email:ml,phone:v,department:dv}).then(function(res){
+    var dv=$("phDept").value,lgv=$("phLang").value;api({action:"setdetails",code:phCode,name:nm,email:ml,phone:v,department:dv,lang:lgv}).then(function(res){
       btn.disabled=false;pending--;
       if(!res||!res.ok){e.textContent="Couldn't save. Please try again.";e.className="err show";return}
-      r.name=nm;r.email=ml;r.dept=dv;r.phone=v.replace(/[^\d+]/g,"");if(demo)persist();closePhone();renderList();toast("Details saved for "+nm)
+      r.name=nm;r.email=ml;r.dept=dv;r.phone=v.replace(/[^\d+]/g,"");rows.forEach(function(x){if(x.code===r.code)x.lang=lgv});if(demo)persist();closePhone();renderList();toast("Details saved for "+nm)
     }).catch(function(){btn.disabled=false;pending--;e.textContent="No connection. Nothing was saved.";e.className="err show"});
   };
   [$("phName"),$("phMail")].forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter")$("phSave").click()})});
@@ -875,6 +894,48 @@ var CONFIG = {
     }).catch(function(){btn.disabled=false;bad("No connection. Nothing was saved.")});
   };
 
+  /* confirmation links (WhatsApp) */
+  function cfTag(r){if(r.cStatus==="yes")return '<span class="lt ok">✔ Confirmed'+(r.policy?' + policy':'')+'</span>';if(r.cStatus==="no")return '<span class="lt no">Can\'t come (link)</span>';if(r.cSent)return '<span class="lt wt">Link sent, waiting</span>';return ""}
+  function cfLabel(r){return r.cStatus==="yes"?"Confirmed":r.cStatus==="no"?"Can't come":r.cSent?"Sent, waiting":""}
+  function cfLink(r){return location.origin+"/confirm?t="+encodeURIComponent(r.token||("demo-"+r.code))}
+  function cfMsg(r){
+    var e=evById(curEv)||{},ar=r.lang==="ar",loc=ar?"ar-EG":"en-GB",first=String(r.name||"").split(/\s+/)[0];
+    var d=e.date?new Date(e.date):null,ds=d&&!isNaN(d)?d.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long"}):"";
+    var fee=+e.fee>0?Number(e.fee).toLocaleString(loc):"";
+    var when=[ds?"📅 "+ds:"",e.location?"📍 "+e.location:""].filter(Boolean).join("  ");
+    if(ar)return "أهلاً "+first+" 👋🌴\n\n"+(e.name||"الرحلة")+" قرّبت جداً وإحنا متحمسين جداً! 🎉"+(when?"\n"+when:"")+"\n\nحجزنالك مكان ومستنيينك تكون معانا 💛 من فضلك خد ٣٠ ثانية وأكّد حضورك من هنا:\n👉 "+cfLink(r)
+      +(fee?"\n\n⚠️ *سياسة الإلغاء:* بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم تحميلك تكلفة الرحلة كاملة وهي *"+fee+" جنيه*.":"")
+      +"\n\nمش هتقدر تيجي؟ ولا يهمك، افتح الرابط واختار \"مش هقدر أحضر\" عشان نديّ مكانك لزميل تاني.\n\nنشوفك هناك! 🚌☀️\nفريق الموارد البشرية - Intercom";
+    return "Hi "+first+" 👋🌴\n\n"+(e.name||"Our trip")+" is almost here and we're so excited! 🎉"+(when?"\n"+when:"")+"\n\nWe've saved you a spot and can't wait to see you there 💛 Please take 30 seconds to confirm you're coming:\n👉 "+cfLink(r)
+      +(fee?"\n\n⚠️ *Cancellation policy:* once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the full trip cost of *"+fee+" EGP* will be charged to you.":"")
+      +"\n\nCan't make it? No worries, just open the link and choose \"I can't come\" so we can give your seat to a colleague.\n\nSee you there! 🚌☀️\nIntercom HR Team";
+  }
+  var cfSkipped={};
+  function cfPool(){return shown().filter(function(r){return eff(r)==="confirmed"&&!r.cStatus})}
+  function cfQueue(){var rs=$("cfResend").checked;return cfPool().filter(function(r){return digits(r.phone)&&(rs||!r.cSent)&&!cfSkipped[r.code]})}
+  function cfRender(){
+    var all=shown(),pool=cfPool(),q=cfQueue(),e=evById(curEv)||{};
+    var yes=all.filter(function(r){return r.cStatus==="yes"}).length,no=all.filter(function(r){return r.cStatus==="no"}).length;
+    var wait=pool.filter(function(r){return r.cSent}).length,nophone=pool.filter(function(r){return !digits(r.phone)}).length,toSend=pool.filter(function(r){return !r.cSent&&digits(r.phone)}).length;
+    $("cfStats").innerHTML='<span><b>'+toSend+'</b> to send</span><span><b>'+wait+'</b> waiting for reply</span><span><b>'+yes+'</b> confirmed</span><span><b>'+no+'</b> can\'t come</span>'+(nophone?'<span><b>'+nophone+'</b> without a mobile</span>':'')+(deptF?'<span>Department: <b>'+esc(deptF)+'</b></span>':'');
+    $("cfWarn").innerHTML=(+e.fee>0?'':'<div class="cfwarn">No cancellation fee is set for this event, so the message and page won\'t mention the policy. Set it from <b>Edit</b> on the event.</div>')+(nophone?'<div class="cfwarn">'+nophone+' confirmed people have no mobile number. Add one with the edit button on their row.</div>':'');
+    var r=q[0];
+    if(!r){$("cfBody").innerHTML='<div class="cfnext"><b>All done 🎉</b><div class="m">'+(pool.length?'Everyone in the queue has their link. Tick the box above to resend to people who haven\'t answered.':'No one is waiting for a confirmation link.')+'</div></div>';$("cfSend").disabled=true;$("cfSkip").disabled=true;return}
+    $("cfSend").disabled=false;$("cfSkip").disabled=false;
+    $("cfBody").innerHTML='<div class="cfnext"><b><span class="code">'+esc(r.code)+'</span> '+esc(r.name)+'</b><div class="m">'+(r.lang==="ar"?"Arabic":"English")+' message · '+esc(r.phone)+(r.cSent?' · sent before '+esc(fmt(r.cSent)):'')+' · '+q.length+' left in the queue</div><textarea class="cfmsg" id="cfMsg" readonly></textarea></div>';
+    $("cfMsg").value=cfMsg(r);$("cfBody").dataset.code=r.code;
+  }
+  function openCf(){if(curEv==="all")return toast("Pick an event first.",true);cfSkipped={};$("cfResend").checked=false;cfRender();$("cfScrim").classList.add("show")}
+  function closeCf(){$("cfScrim").classList.remove("show")}
+  $("cfBtn").onclick=openCf;$("cfClose").onclick=closeCf;$("cfResend").onchange=function(){cfSkipped={};cfRender()};
+  $("cfSkip").onclick=function(){var c=$("cfBody").dataset.code;if(c)cfSkipped[c]=1;cfRender()};
+  $("cfSend").onclick=function(){
+    var c=$("cfBody").dataset.code,r=rows.filter(function(x){return x.code===c})[0];if(!r)return;
+    window.open("https://wa.me/"+digits(r.phone)+"?text="+encodeURIComponent(cfMsg(r)),"_blank","noopener");
+    r.cSent=new Date().toISOString();cfSkipped[c]=1;cfRender();renderList();
+    api({action:"cfsent",code:c}).then(function(res){if(!res||!res.ok)toast("Couldn't mark "+r.name+" as sent.",true)}).catch(function(){toast("No connection: "+r.name+" not marked as sent.",true)});
+  };
+
   /* add-employee dialog: HR registers someone, before or after the deadline */
   function rgHint(){var h=$("rgHint");if(!deadline){h.textContent="No deadline is set for this event, so this only marks how the person is counted in analytics.";return}
     h.textContent="Deadline: "+fmt(deadline)+". "+($("rgWhen").value==="after"?"They will count as registered after the deadline.":"They will count as registered on time.")}
@@ -915,8 +976,8 @@ var CONFIG = {
   $("dlCancel").onclick=closeDeadline;
   $("dlClear").onclick=function(){saveDeadline("")};
   $("dlSave").onclick=function(){var v=$("dlIn").value;if(!v)return toast("Pick a date and time first.",true);saveDeadline(new Date(v).toISOString())};
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeWalkin();closeReg();closeDeadline();closePhone();closeEvent();$("lkScrim").classList.remove("show")}});
-  [$("wiScrim"),$("rgScrim"),$("dlScrim"),$("phScrim"),$("delScrim"),$("evScrim"),$("lkScrim")].forEach(function(s){s.addEventListener("mousedown",function(e){if(e.target===s)s.classList.remove("show")})});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeWalkin();closeReg();closeCf();closeDeadline();closePhone();closeEvent();$("lkScrim").classList.remove("show")}});
+  [$("wiScrim"),$("rgScrim"),$("cfScrim"),$("dlScrim"),$("phScrim"),$("delScrim"),$("evScrim"),$("lkScrim")].forEach(function(s){s.addEventListener("mousedown",function(e){if(e.target===s)s.classList.remove("show")})});
 
 
   /* ---------- analytics ---------- */
@@ -993,6 +1054,13 @@ var CONFIG = {
         +'<div class="kpi"><b>'+walk+'</b><span>Walk-ins</span><small>joined on the day</small></div>'
         +'<div class="kpi"><b>'+late+'</b><span>Apologized after deadline</span><small>said no late</small></div>'
       +'</div></div>'
+      +(function(){var cy=rows.filter(function(r){return r.cStatus==="yes"}).length,cn=rows.filter(function(r){return r.cStatus==="no"}).length,cp=rows.filter(function(r){return eff(r)==="confirmed"&&!r.cStatus}),cw=cp.filter(function(r){return r.cSent}).length;
+        return '<div class="cardx wide"><h4>Confirmation links</h4><div class="sub">Answers to the WhatsApp confirmation link (coming + cancellation policy accepted)</div><div class="kpis">'
+        +'<div class="kpi"><b>'+cy+'</b><span>Confirmed</span><small>accepted the policy</small></div>'
+        +'<div class="kpi"><b>'+cn+'</b><span>Can\'t come</span><small>said no on the link</small></div>'
+        +'<div class="kpi"><b>'+cw+'</b><span>Waiting</span><small>link sent, no answer yet</small></div>'
+        +'<div class="kpi"><b>'+(cp.length-cw)+'</b><span>Not sent yet</span><small>said yes, no link sent</small></div>'
+        +'</div></div>'})()
       +'<div class="cardx wide"><h4>Arrivals on the day</h4><div class="sub">Check-ins in 15-minute slots</div>'+arrH+'</div>'
       +deptCard(ALL,"Everyone on this event's list, by department")
       +'</div>';
@@ -1045,11 +1113,11 @@ var CONFIG = {
     loadLib("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",function(){return !!window.XLSX}).then(function(){
       var X=window.XLSX,list=shown().slice().sort(function(a,b){return deptOf(a).localeCompare(deptOf(b))||a.name.localeCompare(b.name)});
       var lab={};STATUSES.forEach(function(o){lab[o[0]]=o[1]});
-      var data=[["Code","Name","Department","Email","Mobile","Reply","Status","Registered","Replied at","Checked in at","Source"]].concat(list.map(function(r){
-        return [+r.code||r.code,r.name,r.dept||"",r.email||"",r.phone||"",r.attending||"",lab[eff(r)]||"",r.source==="Walk-in"||r.attending==="Walk-in"?"Walk-in":(r.registeredAt?(isLate(r)?"After deadline":"Before deadline"):""),xDate(r.registeredAt),xDate(r.checkedInAt),r.source||""]}));
+      var data=[["Code","Name","Department","Email","Mobile","Reply","Status","Registered","Confirmation","Language","Replied at","Checked in at","Source"]].concat(list.map(function(r){
+        return [+r.code||r.code,r.name,r.dept||"",r.email||"",r.phone||"",r.attending||"",lab[eff(r)]||"",r.source==="Walk-in"||r.attending==="Walk-in"?"Walk-in":(r.registeredAt?(isLate(r)?"After deadline":"Before deadline"):""),cfLabel(r),r.lang==="ar"?"Arabic":"English",xDate(r.registeredAt),xDate(r.checkedInAt),r.source||""]}));
       var ws=X.utils.aoa_to_sheet(data,{cellDates:true,dateNF:"dd-mmm-yyyy hh:mm"});
-      ws["!cols"]=[8,28,24,32,15,9,26,16,18,18,13].map(function(w){return {wch:w}});
-      ws["!autofilter"]={ref:X.utils.encode_range({s:{c:0,r:0},e:{c:10,r:data.length-1}})};
+      ws["!cols"]=[8,28,24,32,15,9,26,16,14,10,18,18,13].map(function(w){return {wch:w}});
+      ws["!autofilter"]={ref:X.utils.encode_range({s:{c:0,r:0},e:{c:12,r:data.length-1}})};
       var D=deptStats(list),dd=[["Department"].concat(DCOLS.map(function(c){return c[1]}))].concat(D.map(function(x){return [x.d].concat(DCOLS.map(function(c){return x[c[0]]}))}));
       dd.push(["Total"].concat(DCOLS.map(function(c){return D.reduce(function(a,x){return a+x[c[0]]},0)})));
       var ws2=X.utils.aoa_to_sheet(dd);ws2["!cols"]=[26,8,9,11,24,26,26,10,12,11].map(function(w){return {wch:w}});
@@ -1214,7 +1282,7 @@ var CONFIG = {
     $("evH").textContent=e?"Edit event":"New event";
     $("evName").value=e?e.name:"";$("evName").disabled=!!e;
     $("evDate").value=e&&e.date?toLocalDT(e.date):"";$("evCd").checked=!!(e&&e.countdown);$("evDl").value=e&&e.deadline?toLocalDT(e.deadline):"";
-    $("evLoc").value=e?e.location:"";$("evCost").value=e?e.cost:"Free";$("evTag").value=e?e.tagline:"";
+    $("evLoc").value=e?e.location:"";$("evFee").value=e&&e.fee?e.fee:"";$("evCost").value=e?e.cost:"Free";$("evTag").value=e?e.tagline:"";
     $("evTheme").value=e?e.theme:"classic";$("evStatus").value=e?e.status:"open";
     $("evProg").value=e?(e.program||[]).map(function(p){return [p.title,p.text,p.time,p.scene].join(" | ")}).join("\n"):"";
     $("evErr").className="err";$("evScrim").classList.add("show");
@@ -1231,7 +1299,7 @@ var CONFIG = {
     if(!prog.length)return bad("Add at least one stop to the program.");
     var dlv=$("evDl").value;
     var btn=$("evSave");btn.disabled=true;
-    api({action:"saveevent",event:"",id:editing,isnew:editing?"":"1",name:name,date:$("evDate").value?new Date($("evDate").value).toISOString():"",countdown:$("evCd").checked?"1":"",deadline:dlv?new Date(dlv).toISOString():"",location:$("evLoc").value.trim(),cost:$("evCost").value.trim(),tagline:$("evTag").value.trim(),theme:$("evTheme").value,status:$("evStatus").value,program:JSON.stringify(prog)}).then(function(res){
+    api({action:"saveevent",event:"",id:editing,isnew:editing?"":"1",name:name,date:$("evDate").value?new Date($("evDate").value).toISOString():"",countdown:$("evCd").checked?"1":"",deadline:dlv?new Date(dlv).toISOString():"",location:$("evLoc").value.trim(),cost:$("evCost").value.trim(),fee:$("evFee").value.trim(),tagline:$("evTag").value.trim(),theme:$("evTheme").value,status:$("evStatus").value,program:JSON.stringify(prog)}).then(function(res){
       btn.disabled=false;
       if(!res||!res.ok)return bad(res&&res.error==="duplicate"?"An event with this name already exists.":"Couldn't save. Please try again.");
       closeEvent();toast(editing?"Event updated":"Event created 🎉");

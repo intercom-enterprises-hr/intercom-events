@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirm Your Spot | Intercom</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto:wght@300;400;500;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#ED1C24;--red-d:#C8161D;--yellow:#FBAF17;--blue:#005AAA;--k90:#404041;--ink:#232324;--k10:#ECECEC;--k5:#F6F6F6;--mute:#6f6f72;--green:#1f8a4c;--ease:cubic-bezier(.2,0,0,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Roboto',Arial,sans-serif;color:var(--ink);background:var(--k5);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+html[dir=rtl] body{font-family:'Cairo','Roboto',Arial,sans-serif}
+.wrap{width:min(640px,100% - 32px);margin:0 auto}
+.stripe{height:5px;background:linear-gradient(90deg,var(--yellow) 0 33.3%,var(--red) 33.3% 66.6%,var(--blue) 66.6% 100%)}
+header.top{background:#fff;border-bottom:1px solid var(--k10)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+header.top img{height:30px;width:auto}
+.lng{font:500 14px 'Cairo','Roboto',Arial,sans-serif;background:none;border:1px solid var(--k10);color:var(--blue);padding:7px 12px;border-radius:2px;cursor:pointer}
+.mast{background:var(--k90);color:#fff}
+.mast .wrap{padding:28px 0 66px}
+.eyebrow{font:500 12px/1 'Roboto',Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--yellow)}
+html[dir=rtl] .eyebrow{letter-spacing:0;font-family:'Cairo',sans-serif;font-size:14px}
+h1{font:400 clamp(40px,9vw,64px)/.95 'Bebas Neue',Impact,'Arial Narrow',sans-serif;margin-top:10px;letter-spacing:.01em;text-wrap:balance}
+.meta{margin-top:12px;color:#d8d8d9;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+main{margin-top:-42px;padding-bottom:50px}
+.card{background:#fff;border:1px solid var(--k10);border-top:3px solid var(--red);padding:24px 20px;box-shadow:0 8px 24px rgba(0,0,0,.06);margin-bottom:14px}
+.hi{font-size:22px;font-weight:500;color:var(--k90)}
+.lead{color:var(--mute);margin-top:4px}
+.q{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--k90);margin:22px 0 10px}
+html[dir=rtl] .q{letter-spacing:0;font-size:15px}
+.opts{display:grid;gap:10px}
+@media(min-width:520px){.opts{grid-template-columns:1fr 1fr}}
+.opt{font:500 16px inherit;font-family:inherit;text-align:start;padding:16px;border:2px solid var(--k10);background:#fff;border-radius:3px;cursor:pointer;color:var(--ink);transition:border-color .15s,background .15s}
+.opt b{display:block;font-size:17px}.opt span{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:2px}
+.opt:hover{border-color:#cfcfd0}
+.opt[aria-checked=true].yes{border-color:var(--green);background:#eef8f2}
+.opt[aria-checked=true].no{border-color:var(--k90);background:var(--k5)}
+.policy{margin-top:18px;border:1px solid #f0d98a;border-inline-start:4px solid var(--yellow);background:#FFF8E6;padding:16px;border-radius:2px}
+.policy h3{font-size:16px;color:#5d4500;margin-bottom:6px}
+.policy p{font-size:15px;color:#4a3a00}
+.policy .fee{font-weight:700;color:var(--red-d);white-space:nowrap}
+.chk{display:flex;gap:12px;align-items:flex-start;margin-top:14px;cursor:pointer;font-size:15px}
+.chk input{width:22px;height:22px;margin-top:1px;accent-color:var(--green);flex:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;font:500 16px/1 inherit;font-family:inherit;letter-spacing:.04em;background:var(--red);color:#fff;border:0;padding:18px;border-radius:2px;cursor:pointer;margin-top:22px;transition:background .2s}
+.btn:hover{background:var(--red-d)}.btn:disabled{background:#c9c9ca;cursor:not-allowed}
+.err{color:var(--red);font-size:14px;margin-top:10px;min-height:20px}
+.hide{display:none!important}
+.done{text-align:center;padding:34px 20px}
+.done .big{font-size:54px;line-height:1}
+.done h2{font:400 36px/1 'Bebas Neue',Impact,sans-serif;color:var(--k90);margin-top:12px;letter-spacing:.02em}
+html[dir=rtl] .done h2{font:700 26px/1.3 'Cairo',sans-serif}
+.done p{color:var(--mute);margin-top:8px}
+.load{padding:40px 20px;text-align:center;color:var(--mute)}
+footer{text-align:center;font-size:12px;color:#9a9a9c;padding:20px 0 30px}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<header class="top"><div class="wrap"><img src="data:image/png;base64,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" alt="Intercom logo"><button class="lng" id="lng" type="button">العربية</button></div></header>
+<div class="mast"><div class="wrap">
+  <div class="eyebrow" id="eyebrow">Intercom &bull; Confirm your spot</div>
+  <h1 id="evName">&nbsp;</h1>
+  <div class="meta" id="meta"></div>
+</div></div>
+<main><div class="wrap">
+  <div class="card load" id="loading">…</div>
+
+  <div class="card hide" id="form">
+    <div class="hi" id="hi"></div>
+    <div class="lead" id="lead"></div>
+    <div class="q" id="q1"></div>
+    <div class="opts" role="radiogroup" aria-labelledby="q1">
+      <button type="button" class="opt yes" role="radio" aria-checked="false" data-a="yes"><b id="yesB"></b><span id="yesS"></span></button>
+      <button type="button" class="opt no" role="radio" aria-checked="false" data-a="no"><b id="noB"></b><span id="noS"></span></button>
+    </div>
+    <div class="hide" id="polBox">
+      <div class="q" id="q2"></div>
+      <div class="policy"><h3 id="polH"></h3><p id="polP"></p></div>
+      <label class="chk"><input type="checkbox" id="accept"><span id="acceptT"></span></label>
+    </div>
+    <button class="btn" id="send" type="button" disabled></button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+
+  <div class="card done hide" id="done"><div class="big" id="dIcon"></div><h2 id="dH"></h2><p id="dP"></p></div>
+</div></main>
+<footer>Intercom Enterprises &bull; HR</footer>
+
+<script>
+(function(){
+  var CONFIG={
+    SUPABASE_URL:"https://qhlaoumuqtkebhppmtfr.supabase.co",
+    SUPABASE_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFobGFvdW11cXRrZWJocHBtdGZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwMDc3ODEsImV4cCI6MjExMDU4Mzc4MX0.srLQC24aHG7iE-ELFMLZ1Y0x23spsxwakWzzqrUirRA"
+  };
+  var T={
+    en:{dir:"ltr",sw:"العربية",eyebrow:"Intercom • Confirm your spot",hi:"Hi {name}! 👋",lead:"We've saved you a spot and we'd love to have you with us. It takes 30 seconds.",
+      q1:"Will you join us?",yesB:"Yes, I'm coming! 🎉",yesS:"Count me in",noB:"I can't come",noS:"Give my seat to a colleague",
+      q2:"Cancellation policy",polH:"Please read before you confirm",
+      polP:"Once you confirm, your seat is booked and paid for. If you cancel or don't show up after confirming, the full trip cost of <span class=\"fee\">{fee}</span> will be charged to you.",
+      accept:"I have read the cancellation policy and I agree to pay the full cost of {fee} if I cancel or don't show up after confirming.",
+      sendYes:"Confirm my spot",sendNo:"Send my answer",pick:"Choose an answer",
+      needAccept:"Please tick the box to accept the cancellation policy.",
+      okYesH:"You're all set! 🎉",okYesP:"Your spot is confirmed. See you on {date}!",
+      okNoH:"Thanks for letting us know",okNoP:"We'll miss you this time. Hope to see you at the next one!",
+      wasYesH:"You're already confirmed ✔",wasYesP:"You confirmed on {when}. If something changes, please contact the HR team. The cancellation policy applies.",
+      wasNo:"You told us you can't come. Changed your mind? You can still confirm below.",
+      bad:"This link isn't valid. Please use the link HR sent you, or contact the HR team.",
+      over:"This event has already taken place. Thank you!",
+      net:"No connection. Please try again.",fail:"Something went wrong. Please try again.",egp:" EGP",loc:"en-GB"},
+    ar:{dir:"rtl",sw:"English",eyebrow:"Intercom • أكّد حضورك",hi:"أهلاً {name}! 👋",lead:"حجزنالك مكان ومستنيينك تكون معانا. التأكيد مش هياخد غير ٣٠ ثانية.",
+      q1:"هتكون معانا؟",yesB:"أيوه، جاي! 🎉",yesS:"احسبوني معاكم",noB:"مش هقدر أحضر",noS:"ادّوا مكاني لزميل تاني",
+      q2:"سياسة الإلغاء",polH:"من فضلك اقرأ قبل ما تأكّد",
+      polP:"بمجرد ما تأكّد حضورك، مكانك بيتحجز ويتدفع. لو لغيت أو ماحضرتش بعد التأكيد، هيتم تحميلك تكلفة الرحلة كاملة وهي <span class=\"fee\">{fee}</span>.",
+      accept:"قرأت سياسة الإلغاء وموافق إني أتحمّل التكلفة كاملة ({fee}) لو لغيت أو ماحضرتش بعد التأكيد.",
+      sendYes:"أكّد حضوري",sendNo:"ابعت ردّي",pick:"اختار إجابة",
+      needAccept:"من فضلك علّم على المربع للموافقة على سياسة الإلغاء.",
+      okYesH:"تمام كده! 🎉",okYesP:"حضورك اتأكّد. نشوفك يوم {date}!",
+      okNoH:"شكراً إنك عرّفتنا",okNoP:"هنفتقدك المرة دي، ونتمنى نشوفك في الجاية!",
+      wasYesH:"إنت مأكّد حضورك بالفعل ✔",wasYesP:"أكّدت يوم {when}. لو حصل أي تغيير، من فضلك كلّم فريق الموارد البشرية. سياسة الإلغاء سارية.",
+      wasNo:"قلت لنا إنك مش هتقدر تحضر. غيّرت رأيك؟ لسه تقدر تأكّد من هنا.",
+      bad:"الرابط ده مش صحيح. من فضلك استخدم الرابط اللي بعتته الموارد البشرية، أو كلّم الفريق.",
+      over:"الإيفنت ده خلص خلاص. شكراً ليك!",
+      net:"مفيش اتصال. حاول تاني من فضلك.",fail:"حصلت مشكلة. حاول تاني من فضلك.",egp:" جنيه",loc:"ar-EG"}
+  };
+  function $(id){return document.getElementById(id)}
+  function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML}
+  function rpc(fn,body){return fetch(CONFIG.SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CONFIG.SUPABASE_KEY,Authorization:"Bearer "+CONFIG.SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})}
+  var token="";try{token=new URLSearchParams(location.search).get("t")||""}catch(e){}
+  var L="en",D=null,ans="",state="";
+  function t(k){return T[L][k]}
+  function fill(s){return String(s).replace("{name}",esc(D&&D.name?String(D.name).split(/\s+/)[0]:"")).replace(/\{fee\}/g,fee()).replace("{date}",evDate(true)).replace("{when}",D&&D.confirmed_at?new Date(D.confirmed_at).toLocaleDateString(t("loc"),{day:"numeric",month:"long"}):"")}
+  function fee(){var f=D&&D.event&&+D.event.fee;return f?Number(f).toLocaleString(t("loc"))+t("egp"):""}
+  function hasFee(){return !!(D&&D.event&&+D.event.fee>0)}
+  function evDate(short){var d=D&&D.event&&D.event.date;if(!d)return "";var x=new Date(d);return isNaN(x)?"":x.toLocaleDateString(t("loc"),short?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+  function evTime(){var d=D&&D.event&&D.event.date;if(!d)return "";var x=new Date(d);return isNaN(x)?"":x.toLocaleTimeString(t("loc"),{hour:"numeric",minute:"2-digit"})}
+  function show(id){["loading","form","done"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+  function render(){
+    document.documentElement.lang=L;document.documentElement.dir=t("dir");
+    $("lng").textContent=t("sw");$("eyebrow").textContent=t("eyebrow");
+    if(D&&D.event){$("evName").textContent=D.event.name||"";var m=[];if(evDate())m.push("📅 "+esc(evDate())+(evTime()?" · "+esc(evTime()):""));if(D.event.location)m.push("📍 "+esc(D.event.location));$("meta").innerHTML=m.map(function(x){return "<span>"+x+"</span>"}).join("")}
+    ["q1","yesB","yesS","noB","noS","q2","polH"].forEach(function(k){$(k).textContent=t(k)});
+    $("hi").innerHTML=fill(t("hi"));$("polP").innerHTML=fill(t("polP"));$("acceptT").textContent=fill(t("accept")).replace(/<[^>]+>/g,"");
+    if(state==="form"){$("lead").textContent=D.status==="no"?t("wasNo"):t("lead");paintBtn()}
+    if(state&&state!=="form")done(state);
+  }
+  function paintBtn(){var b=$("send");b.disabled=!ans;b.textContent=!ans?t("pick"):ans==="yes"?t("sendYes"):t("sendNo");$("polBox").classList.toggle("hide",!(ans==="yes"&&hasFee()))}
+  function done(k){state=k;var m={okYes:["🎉","okYesH","okYesP"],okNo:["💙","okNoH","okNoP"],wasYes:["✅","wasYesH","wasYesP"],bad:["🔗","","bad"],over:["🌅","","over"]}[k];
+    $("dIcon").textContent=m[0];$("dH").textContent=m[1]?fill(t(m[1])):"";$("dP").textContent=fill(t(m[2]));show("done")}
+  document.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){ans=b.dataset.a;document.querySelectorAll(".opt").forEach(function(x){x.setAttribute("aria-checked",String(x===b))});$("err").textContent="";paintBtn()}});
+  $("lng").onclick=function(){L=L==="en"?"ar":"en";try{localStorage.setItem("confirm_lang",L)}catch(e){}render()};
+  $("send").onclick=function(){
+    if(!ans)return;
+    if(ans==="yes"&&hasFee()&&!$("accept").checked){$("err").textContent=t("needAccept");return}
+    var b=$("send");b.disabled=true;$("err").textContent="";
+    rpc("confirm_reply",{p_token:token,p_answer:ans,p_accept:ans==="yes"&&(!hasFee()||$("accept").checked)}).then(function(r){
+      if(r&&r.ok){if(ans==="yes")D.confirmed_at=new Date().toISOString();done(ans==="yes"?"okYes":"okNo");return}
+      var e=r&&r.error;if(e==="already_confirmed")return done("wasYes");if(e==="event_over")return done("over");if(e==="not_found")return done("bad");
+      if(e==="policy_required"){$("err").textContent=t("needAccept")}else $("err").textContent=t("fail");b.disabled=false;
+    }).catch(function(){$("err").textContent=t("net");b.disabled=false});
+  };
+  render();
+  if(!/^[0-9a-f-]{36}$/i.test(token)){done("bad");return}
+  rpc("confirm_info",{p_token:token}).then(function(d){
+    if(!d||!d.ok){done("bad");return}
+    D=d;var saved=null;try{saved=localStorage.getItem("confirm_lang")}catch(e){}
+    L=saved==="ar"||saved==="en"?saved:(d.lang==="ar"?"ar":"en");
+    var over=d.event&&d.event.date&&new Date(d.event.date)<new Date(Date.now()-12*36e5);
+    state=d.status==="yes"?"wasYes":over?"over":"form";
+    if(state==="form")show("form");
+    render();
+  }).catch(function(){$("loading").textContent=T[L].net});
+})();
+</script>
+</body>
+</html>
