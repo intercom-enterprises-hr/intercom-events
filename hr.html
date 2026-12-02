@@ -150,6 +150,14 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .bustag{font:600 11.5px 'Roboto',Arial,sans-serif;padding:2px 8px;border-radius:99px;border:1px solid var(--k10);background:var(--k5);color:var(--k90);cursor:pointer}
 .bustag.none{background:#FFF5DA;border-color:#f3d27a;color:#7a5600}
 .bustag:hover{border-color:var(--k90)}
+.busmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;background:#fff;border:1px solid var(--k10);border-left:4px solid var(--yellow)}
+.busmode.set{border-left-color:var(--blue)}
+.busmode .lab2{font:500 11px 'Roboto',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#77777a;margin-right:4px}
+.busmode button{font:600 13px 'Roboto',Arial,sans-serif;padding:7px 14px;border-radius:99px;border:1px solid var(--k10);background:var(--k5);color:var(--k90);cursor:pointer}
+.busmode button small{opacity:.65;font-weight:500;margin-left:4px}
+.busmode button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.busmode .hint{font-size:12px;color:#77777a;margin-left:auto}
+@media(max-width:600px){.busmode .hint{width:100%;margin-left:0}}
 .busgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}
 .busgrid button{font:400 34px/1 'Bebas Neue',Impact,'Arial Narrow',sans-serif;padding:16px 0 12px;border:2px solid var(--k10);background:#fff;color:var(--k90);cursor:pointer;border-radius:4px}
 .busgrid button small{display:block;font:500 11px 'Roboto',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#77777a;margin-bottom:4px}
@@ -325,6 +333,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
     <button class="btn ghost" id="xlBtn" title="Download this event's list as an Excel file">⬇ Excel</button>
     </div>
   </div>
+  <div class="busmode" id="busMode" role="group" aria-label="My bus"></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="lnk" id="nosub" aria-label="Sub filter" hidden></div>
   <div class="meta"><span id="count"></span><span id="dlInfo"></span></div>
@@ -877,14 +886,23 @@ var CONFIG = {
   function renderDeptSel(){var h=deptOptions(),d=$("dSel");if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}d.value=deptF}
   function setDept(v){deptF=v||"";renderAll()}
   $("dSel").onchange=function(){setDept(this.value)};
-  function renderAll(){renderEvBar();renderDeptSel();renderStats();renderTabs();renderList();showView()}
+  function renderAll(){renderEvBar();renderDeptSel();renderStats();renderBusMode();renderTabs();renderList();showView()}
   function setEvent(id){curEv=id;lsSet("events_hr_cur",id);filter="all";deptF="";query="";$("q").value="";rows=[];renderAll();return load(false)}
 
   /* ---------- actions ---------- */
-  var BUSES=3,busCode="",busMode="";
+  var BUSES=3,busCode="",busMode="",myBus=+(lsGet("events_hr_bus")||0)||0;
+  function renderBusMode(){
+    var el=$("busMode");if(!el)return;
+    var cnt={};rows.forEach(function(x){if(x.checkedInAt&&x.bus)cnt[x.bus]=(cnt[x.bus]||0)+1});
+    var h='<span class="lab2">🚌 My bus</span>';
+    for(var i=1;i<=BUSES;i++)h+='<button type="button" data-mb="'+i+'" class="'+(myBus===i?"on":"")+'" aria-pressed="'+(myBus===i)+'">Bus '+i+'<small>'+(cnt[i]||0)+'</small></button>';
+    h+='<span class="hint">'+(myBus?"Every ✓ goes to <b>Bus "+myBus+"</b>. Tap it again to stop.":"Pick your bus once, then ✓ checks people straight onto it.")+'</span>';
+    el.innerHTML=h;el.className="busmode"+(myBus?" set":"");
+    el.querySelectorAll("button").forEach(function(b){b.onclick=function(){var n=+b.dataset.mb;myBus=myBus===n?0:n;lsSet("events_hr_bus",String(myBus));renderBusMode();if(myBus)toast("You're checking in Bus "+myBus+" 🚌")}});
+  }
   function toggle(code){
     var r=rows.filter(function(x){return x.code===code})[0];if(!r)return;
-    if(!r.checkedInAt)return openBus(code,"checkin");
+    if(!r.checkedInAt)return myBus?doCheck(r,"checkin",myBus):openBus(code,"checkin");
     doCheck(r,"undo","");
   }
   function doCheck(r,action,bus){
@@ -994,7 +1012,7 @@ var CONFIG = {
       var now=new Date().toISOString();
       if(ex){ex.checkedInAt=now;toast(ex.name+" was already in the list, checked in ✅")}
       else{var nr={code:c,name:n,email:m,dept:wdv,phone:ph.replace(/[^\d+]/g,""),attending:"Walk-in",registeredAt:"",checkedInAt:now,source:"Walk-in",status:"walkin",event:curEv};rows.push(nr);if(demo)db.rows.push(nr);toast(n+" added as a walk-in 🎒")}
-      if(demo)persist();closeWalkin();query="";$("q").value="";setFilter("all");renderAll();openBus(c,"change");
+      if(demo)persist();closeWalkin();query="";$("q").value="";setFilter("all");renderAll();var wr=rows.filter(function(x){return x.code===c})[0];if(wr){if(myBus)setBus(wr,myBus);else openBus(c,"change")}
     }).catch(function(){btn.disabled=false;bad("No connection. Nothing was saved.")});
   };
 
