@@ -147,6 +147,13 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 .who b{font-weight:500;font-size:16px;line-height:1.2;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who .meta2{margin-top:3px;font-size:12px;color:#77777a;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .who .here{color:var(--blue);font-weight:500}
+.bustag{font:600 11.5px 'Roboto',Arial,sans-serif;padding:2px 8px;border-radius:99px;border:1px solid var(--k10);background:var(--k5);color:var(--k90);cursor:pointer}
+.bustag.none{background:#FFF5DA;border-color:#f3d27a;color:#7a5600}
+.bustag:hover{border-color:var(--k90)}
+.busgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}
+.busgrid button{font:400 34px/1 'Bebas Neue',Impact,'Arial Narrow',sans-serif;padding:16px 0 12px;border:2px solid var(--k10);background:#fff;color:var(--k90);cursor:pointer;border-radius:4px}
+.busgrid button small{display:block;font:500 11px 'Roboto',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#77777a;margin-bottom:4px}
+.busgrid button:hover,.busgrid button.on{border-color:var(--blue);color:var(--blue)}
 .when{font-size:13px;color:var(--k90);white-space:nowrap}
 .when.none{color:#9a9a9c}
 .chip{display:inline-block;font-size:12px;font-weight:500;letter-spacing:.04em;padding:6px 10px;border-radius:99px;border:1px solid transparent;line-height:1.2}
@@ -410,6 +417,12 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
   <div class="btns"><button class="btn ghost" id="phCancel">Cancel</button><button class="btn" id="phSave">Save</button></div>
 </div></div>
 
+<div class="scrim" id="busScrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="busH">
+  <h3 id="busH">Which bus?</h3><p id="busP"></p>
+  <div class="busgrid" id="busGrid"></div>
+  <div class="btns"><button class="btn ghost" id="busCancel">Cancel</button></div>
+</div></div>
+
 <div class="scrim" id="delScrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="delH">
   <h3 id="delH">Delete record</h3><p id="delP">This removes the reply from this event. It cannot be undone.</p>
   <label class="chk"><input type="checkbox" id="delPerson"><span>Also delete their saved name, email and mobile number (used for every event)</span></label>
@@ -502,7 +515,8 @@ var CONFIG = {
         var a=params.action,c=params.code,ev=params.event,now=new Date().toISOString();
         var f=db.rows.filter(function(x){return x.code===c&&x.event===ev})[0];
         if(a==="list"){var rr=ev==="all"?db.rows:db.rows.filter(function(x){return x.event===ev});var e1=db.events.filter(function(x){return x.id===ev})[0];return res({ok:true,rows:rr,events:db.events,deadline:e1?e1.deadline:""})}
-        if(a==="checkin"||a==="undo"){if(!f)return res({ok:false,error:"not_found"});f.checkedInAt=a==="checkin"?now:"";persist();return res({ok:true})}
+        if(a==="checkin"||a==="undo"){if(!f)return res({ok:false,error:"not_found"});f.checkedInAt=a==="checkin"?now:"";f.bus=a==="checkin"&&params.bus?+params.bus:"";persist();return res({ok:true})}
+        if(a==="bus"){if(!f)return res({ok:false,error:"not_found"});f.bus=params.bus?+params.bus:"";persist();return res({ok:true})}
         if(a==="walkin")return res({ok:true});
         if(a==="cfsent"){if(!f)return res({ok:false,error:"not_found"});f.cSent=new Date().toISOString();persist();return res({ok:true})}
         if(a==="register")return res(f?{ok:false,error:"exists"}:{ok:true});
@@ -569,13 +583,14 @@ var CONFIG = {
         sb("people?select=code,phone,department,lang&limit=5000")
       ]).then(function(r){
         var evs=r[0].map(evOut),ph={},pd={},lg={};r[2].forEach(function(x){ph[x.code]=x.phone||"";pd[x.code]=x.department||"";lg[x.code]=x.lang||"en"});
-        var rr=r[1].map(function(x){return {code:x.code,name:x.name,email:x.email||"",attending:x.attending,registeredAt:x.registered_at||"",checkedInAt:x.checked_in_at||"",source:x.source,status:x.status||"",phone:ph[x.code]||"",dept:x.department||pd[x.code]||"",lang:lg[x.code]||"en",token:x.confirm_token||"",cStatus:x.confirm_status||"",cAt:x.confirmed_at||"",cSent:x.confirm_sent_at||"",policy:!!x.policy_accepted,event:x.event_id}});
+        var rr=r[1].map(function(x){return {code:x.code,name:x.name,email:x.email||"",attending:x.attending,registeredAt:x.registered_at||"",checkedInAt:x.checked_in_at||"",bus:x.bus||"",source:x.source,status:x.status||"",phone:ph[x.code]||"",dept:x.department||pd[x.code]||"",lang:lg[x.code]||"en",token:x.confirm_token||"",cStatus:x.confirm_status||"",cAt:x.confirmed_at||"",cSent:x.confirm_sent_at||"",policy:!!x.policy_accepted,event:x.event_id}});
         var e1=evs.filter(function(x){return x.id===ev})[0];
         return {ok:true,rows:rr,events:evs,deadline:e1?e1.deadline:""}
       })
     }
     var rowQ="registrations?event_id=eq."+enc(ev)+"&code=eq."+enc(c);
-    if(a==="checkin"||a==="undo")return sb(rowQ,{method:"PATCH",prefer:"return=representation",body:{checked_in_at:a==="checkin"?now:null}}).then(function(r){return r.length?okk():{ok:false,error:"not_found"}});
+    if(a==="checkin"||a==="undo")return sb(rowQ,{method:"PATCH",prefer:"return=representation",body:{checked_in_at:a==="checkin"?now:null,bus:a==="checkin"&&p.bus?+p.bus:null}}).then(function(r){return r.length?okk():{ok:false,error:"not_found"}});
+    if(a==="bus")return sb(rowQ,{method:"PATCH",prefer:"return=representation",body:{bus:p.bus?+p.bus:null}}).then(function(r){return r.length?okk():{ok:false,error:"not_found"}});
     if(a==="delete")return sb(rowQ,{method:"DELETE",prefer:"return=representation"}).then(function(r){
       if(!r.length)return {ok:false,error:"not_found"};
       return p.person?sb("people?code=eq."+enc(c),{method:"DELETE"}).then(okk):okk()});
@@ -673,7 +688,11 @@ var CONFIG = {
     ["noa","After deadline",function(r){return eff(r)==="apol_after"},1],
     ["yok","Confirmed by link",function(r){return eff(r)==="confirmed"&&cfState(r)==="ok"},1],
     ["ywt","Waiting for reply",function(r){return eff(r)==="confirmed"&&cfState(r)==="wt"},1],
-    ["yns","Not sent yet",function(r){return eff(r)==="confirmed"&&cfState(r)==="ns"},1]
+    ["yns","Not sent yet",function(r){return eff(r)==="confirmed"&&cfState(r)==="ns"},1],
+    ["b1","Bus 1",function(r){return !!r.checkedInAt&&String(r.bus)==="1"},1],
+    ["b2","Bus 2",function(r){return !!r.checkedInAt&&String(r.bus)==="2"},1],
+    ["b3","Bus 3",function(r){return !!r.checkedInAt&&String(r.bus)==="3"},1],
+    ["b0","No bus yet",function(r){return !!r.checkedInAt&&!r.bus},1]
   ];
   function fn(k){return FILTERS.filter(function(f){return f[0]===k})[0][2]}
 
@@ -693,7 +712,7 @@ var CONFIG = {
     $("stats").querySelectorAll(".tile").forEach(function(t){t.onclick=function(){setFilter(t.dataset.f)}});
   }
   function renderTabs(){
-    var R=shown(),SUBS={no:["Not coming",[["no","All",""],["nob","Before deadline",""],["noa","After deadline",""]]],yes:["Confirmed",[["yes","All",""],["yok","Confirmed by link","ok"],["ywt","Waiting for reply","wt"],["yns","Not sent yet","ns"]]]};
+    var R=shown(),SUBS={no:["Not coming",[["no","All",""],["nob","Before deadline",""],["noa","After deadline",""]]],yes:["Confirmed",[["yes","All",""],["yok","Confirmed by link","ok"],["ywt","Waiting for reply","wt"],["yns","Not sent yet","ns"]]],in:["Checked in",[["in","All",""],["b1","🚌 Bus 1",""],["b2","🚌 Bus 2",""],["b3","🚌 Bus 3",""],["b0","No bus yet",""]]]};
     var par=null;Object.keys(SUBS).forEach(function(k){if(SUBS[k][1].some(function(o){return o[0]===filter}))par=k});
     $("tabs").innerHTML=FILTERS.filter(function(f){return !f[3]}).map(function(f){var n=R.filter(f[2]).length,on=filter===f[0]||f[0]===par;return '<button class="tab'+(on?" on":"")+'" role="tab" data-f="'+f[0]+'">'+f[1]+'<small>'+n+'</small></button>'}).join("");
     var sub=$("nosub");sub.hidden=!par;
@@ -740,7 +759,7 @@ var CONFIG = {
         }
         return '<div class="row'+(inn?" in":"")+'">'
           +'<button class="tick'+(inn?" on":"")+'" data-c="'+esc(r.code)+'" aria-pressed="'+inn+'" aria-label="Check in '+esc(r.name)+'">✓</button>'
-          +'<div class="who"><b><span class="code">'+esc(r.code)+'</span>'+esc(r.name)+'</b>'+(r.dept?'<div class="dpt">'+esc(r.dept)+'</div>':'')+(r.attending==="Yes"&&isLate(r)?'<span class="lt">Registered after deadline</span>':'')+cfTag(r)+(inn?'<div class="meta2"><span class="here">Here at '+esc(fmtT(r.checkedInAt))+'</span></div>':'')+'</div>'
+          +'<div class="who"><b><span class="code">'+esc(r.code)+'</span>'+esc(r.name)+'</b>'+(r.dept?'<div class="dpt">'+esc(r.dept)+'</div>':'')+(r.attending==="Yes"&&isLate(r)?'<span class="lt">Registered after deadline</span>':'')+cfTag(r)+(inn?'<div class="meta2"><span class="here">Here at '+esc(fmtT(r.checkedInAt))+'</span><button type="button" class="bustag'+(r.bus?"":" none")+'" data-bus="'+esc(r.code)+'" title="Change bus">🚌 '+(r.bus?"Bus "+esc(r.bus):"Choose bus")+'</button></div>':'')+'</div>'
           +whenH
           +'<div class="stack">'+whenH+'<select class="sel s-'+s+'" data-c="'+esc(r.code)+'" aria-label="Status for '+esc(r.name)+'">'+opts+'</select></div>'
           +'<div class="act">'+ico+'<button class="ic del" data-del="'+esc(r.code)+'" aria-label="Delete '+esc(r.name)+'" title="Delete record">'+ICON_DEL+'</button></div></div>';
@@ -748,6 +767,7 @@ var CONFIG = {
     }
     $("list").innerHTML=h;
     $("list").querySelectorAll(".tick").forEach(function(b){b.onclick=function(){toggle(b.dataset.c)}});
+    $("list").querySelectorAll(".bustag").forEach(function(b){b.onclick=function(){openBus(b.dataset.bus,"change")}});
     $("list").querySelectorAll("[data-ph]").forEach(function(b){b.onclick=function(){openPhone(b.dataset.ph)}});
     $("list").querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){openDel(b.dataset.del)}});
     $("list").querySelectorAll(".sel").forEach(function(sl){sl.onchange=function(){setStatus(sl.dataset.c,sl.value)}});
@@ -846,17 +866,42 @@ var CONFIG = {
   function setEvent(id){curEv=id;lsSet("events_hr_cur",id);filter="all";deptF="";query="";$("q").value="";rows=[];renderAll();return load(false)}
 
   /* ---------- actions ---------- */
+  var BUSES=3,busCode="",busMode="";
   function toggle(code){
     var r=rows.filter(function(x){return x.code===code})[0];if(!r)return;
-    var prev=r.checkedInAt,action=prev?"undo":"checkin";
-    r.checkedInAt=prev?"":new Date().toISOString();
-    pending++;renderAll();
-    api({action:action,code:code}).then(function(res){
-      pending--;
-      if(!res||!res.ok){r.checkedInAt=prev;renderAll();toast("Couldn't save that change. Please try again.",true)}
-      else toast(action==="checkin"?r.name+" checked in ✅":"Check-in removed for "+r.name)
-    }).catch(function(){pending--;r.checkedInAt=prev;renderAll();toast("No connection. Change was not saved.",true)});
+    if(!r.checkedInAt)return openBus(code,"checkin");
+    doCheck(r,"undo","");
   }
+  function doCheck(r,action,bus){
+    var prev=r.checkedInAt,prevBus=r.bus;
+    r.checkedInAt=action==="checkin"?new Date().toISOString():"";r.bus=action==="checkin"?bus:"";
+    pending++;renderAll();
+    api({action:action,code:r.code,bus:bus}).then(function(res){
+      pending--;
+      if(!res||!res.ok){r.checkedInAt=prev;r.bus=prevBus;renderAll();toast("Couldn't save that change. Please try again.",true)}
+      else toast(action==="checkin"?r.name+" checked in · Bus "+bus+" ✅":"Check-in removed for "+r.name)
+    }).catch(function(){pending--;r.checkedInAt=prev;r.bus=prevBus;renderAll();toast("No connection. Change was not saved.",true)});
+  }
+  function setBus(r,bus){
+    var prev=r.bus;r.bus=bus;pending++;renderAll();
+    api({action:"bus",code:r.code,bus:bus}).then(function(res){
+      pending--;
+      if(!res||!res.ok){r.bus=prev;renderAll();toast("Couldn't save the bus. Please try again.",true)}
+      else toast(r.name+" is on Bus "+bus+" 🚌")
+    }).catch(function(){pending--;r.bus=prev;renderAll();toast("No connection. Bus was not saved.",true)});
+  }
+  function openBus(code,mode){
+    var r=rows.filter(function(x){return x.code===code})[0];if(!r)return;busCode=code;busMode=mode;
+    $("busP").textContent=r.name+" ("+code+")"+(mode==="checkin"?" — tap the bus to check them in.":" — tap the bus they are on.");
+    var cnt={};rows.forEach(function(x){if(x.checkedInAt&&x.bus)cnt[x.bus]=(cnt[x.bus]||0)+1});
+    var h="";for(var i=1;i<=BUSES;i++)h+='<button type="button" data-b="'+i+'"'+(String(r.bus)===String(i)?' class="on"':'')+'><small>Bus</small>'+i+'<small style="margin:4px 0 0">'+(cnt[i]||0)+' on board</small></button>';
+    $("busGrid").innerHTML=h;
+    $("busGrid").querySelectorAll("button").forEach(function(b){b.onclick=function(){var n=+b.dataset.b;closeBus();if(busMode==="checkin"&&!r.checkedInAt)doCheck(r,"checkin",n);else setBus(r,n)}});
+    $("busScrim").classList.add("show");
+  }
+  function closeBus(){$("busScrim").classList.remove("show")}
+  $("busCancel").onclick=closeBus;
+  $("busScrim").addEventListener("mousedown",function(e){if(e.target===$("busScrim"))closeBus()});
   function setStatus(code,val){
     var r=rows.filter(function(x){return x.code===code})[0];if(!r)return;
     var prev=r.status;r.status=val;pending++;renderAll();
@@ -934,7 +979,7 @@ var CONFIG = {
       var now=new Date().toISOString();
       if(ex){ex.checkedInAt=now;toast(ex.name+" was already in the list, checked in ✅")}
       else{var nr={code:c,name:n,email:m,dept:wdv,phone:ph.replace(/[^\d+]/g,""),attending:"Walk-in",registeredAt:"",checkedInAt:now,source:"Walk-in",status:"walkin",event:curEv};rows.push(nr);if(demo)db.rows.push(nr);toast(n+" added as a walk-in 🎒")}
-      if(demo)persist();closeWalkin();query="";$("q").value="";setFilter("all");renderAll();
+      if(demo)persist();closeWalkin();query="";$("q").value="";setFilter("all");renderAll();openBus(c,"change");
     }).catch(function(){btn.disabled=false;bad("No connection. Nothing was saved.")});
   };
 
@@ -1019,7 +1064,7 @@ var CONFIG = {
   $("dlCancel").onclick=closeDeadline;
   $("dlClear").onclick=function(){saveDeadline("")};
   $("dlSave").onclick=function(){var v=$("dlIn").value;if(!v)return toast("Pick a date and time first.",true);saveDeadline(new Date(v).toISOString())};
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeAddMenu();closeWalkin();closeReg();closeCf();closeDeadline();closePhone();closeEvent();$("lkScrim").classList.remove("show")}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeBus();closeAddMenu();closeWalkin();closeReg();closeCf();closeDeadline();closePhone();closeEvent();$("lkScrim").classList.remove("show")}});
   [$("wiScrim"),$("rgScrim"),$("cfScrim"),$("dlScrim"),$("phScrim"),$("delScrim"),$("evScrim"),$("lkScrim")].forEach(function(s){s.addEventListener("mousedown",function(e){if(e.target===s)s.classList.remove("show")})});
 
 
@@ -1156,11 +1201,11 @@ var CONFIG = {
     loadLib("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",function(){return !!window.XLSX}).then(function(){
       var X=window.XLSX,list=shown().slice().sort(function(a,b){return deptOf(a).localeCompare(deptOf(b))||a.name.localeCompare(b.name)});
       var lab={};STATUSES.forEach(function(o){lab[o[0]]=o[1]});
-      var data=[["Code","Name","Department","Email","Mobile","Reply","Status","Registered","Confirmation","Language","Replied at","Checked in at","Source"]].concat(list.map(function(r){
-        return [+r.code||r.code,r.name,r.dept||"",r.email||"",r.phone||"",r.attending||"",lab[eff(r)]||"",r.source==="Walk-in"||r.attending==="Walk-in"?"Walk-in":(r.registeredAt?(isLate(r)?"After deadline":"Before deadline"):""),cfLabel(r),r.lang==="ar"?"Arabic":"English",xDate(r.registeredAt),xDate(r.checkedInAt),r.source||""]}));
+      var data=[["Code","Name","Department","Email","Mobile","Reply","Status","Registered","Confirmation","Language","Replied at","Checked in at","Bus","Source"]].concat(list.map(function(r){
+        return [+r.code||r.code,r.name,r.dept||"",r.email||"",r.phone||"",r.attending||"",lab[eff(r)]||"",r.source==="Walk-in"||r.attending==="Walk-in"?"Walk-in":(r.registeredAt?(isLate(r)?"After deadline":"Before deadline"):""),cfLabel(r),r.lang==="ar"?"Arabic":"English",xDate(r.registeredAt),xDate(r.checkedInAt),r.checkedInAt&&r.bus?+r.bus:"",r.source||""]}));
       var ws=X.utils.aoa_to_sheet(data,{cellDates:true,dateNF:"dd-mmm-yyyy hh:mm"});
-      ws["!cols"]=[8,28,24,32,15,9,26,16,14,10,18,18,13].map(function(w){return {wch:w}});
-      ws["!autofilter"]={ref:X.utils.encode_range({s:{c:0,r:0},e:{c:12,r:data.length-1}})};
+      ws["!cols"]=[8,28,24,32,15,9,26,16,14,10,18,18,6,13].map(function(w){return {wch:w}});
+      ws["!autofilter"]={ref:X.utils.encode_range({s:{c:0,r:0},e:{c:13,r:data.length-1}})};
       var D=deptStats(list),dd=[["Department"].concat(DCOLS.map(function(c){return c[1]}))].concat(D.map(function(x){return [x.d].concat(DCOLS.map(function(c){return x[c[0]]}))}));
       dd.push(["Total"].concat(DCOLS.map(function(c){return D.reduce(function(a,x){return a+x[c[0]]},0)})));
       var ws2=X.utils.aoa_to_sheet(dd);ws2["!cols"]=[26,8,9,11,24,26,26,10,12,11].map(function(w){return {wch:w}});
