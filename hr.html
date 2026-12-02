@@ -83,7 +83,9 @@ textarea.inp{min-height:130px;resize:vertical;font-size:14px;line-height:1.4}
 @keyframes tick{40%{transform:scale(1.25);color:var(--red)}}
 
 .bar{display:grid;gap:12px;margin:26px 0 14px}
-@media(min-width:900px){.bar{grid-template-columns:1fr minmax(190px,250px) auto}}
+@media(min-width:760px){.bar{grid-template-columns:1fr minmax(320px,440px)}.bar .btns{grid-column:1/-1}}
+.fsel{display:grid;grid-template-columns:1fr minmax(118px,36%);gap:8px}
+.fsel .dsel{min-width:0}
 .addwrap .btn{flex:1 1 auto;width:100%}
 .bar .btns{display:flex;gap:8px;flex-wrap:wrap}.bar .btns .btn{flex:1 1 auto;white-space:nowrap}
 @media(max-width:600px){.bar .btns{display:grid;grid-template-columns:1fr 1fr}.bar .btns .btn{flex:1 1 0;padding-left:6px;padding-right:6px;font-size:12px;letter-spacing:.04em}}
@@ -321,7 +323,7 @@ footer{padding:30px 0 50px;text-align:center;font-size:13px;color:#77777a}
   <div class="bar">
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" placeholder="Search by code or name" autocomplete="off" inputmode="search" aria-label="Search employees"></label>
-    <select class="sel dsel" id="dSel" aria-label="Filter by department"></select>
+    <div class="fsel"><select class="sel dsel" id="dSel" aria-label="Filter by department"></select><select class="sel dsel" id="bSel" aria-label="Filter by bus"></select></div>
     <div class="btns">
     <div class="addwrap"><button class="btn" id="addMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">＋ Add <span class="caret">▾</span></button>
       <div class="addmenu" id="addMenu" role="menu">
@@ -472,7 +474,16 @@ var CONFIG = {
   var cfF="";
   var CFF=[["any","All"],["ok","Confirmed"],["wt","Waiting for reply"],["no","Can't come"],["ns","Not sent yet"]];
   function cfState(r){if(r.cStatus==="yes")return "ok";if(r.cStatus==="no")return "no";if(r.cSent)return "wt";return eff(r)==="confirmed"?"ns":""}
-  function byDept(){return deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows}
+  var busF="";
+  function busMatch(r){return busF==="0"?(!!r.checkedInAt&&!r.bus):(!!r.checkedInAt&&String(r.bus)===busF)}
+  function byDept(){var R=deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows;return busF?R.filter(busMatch):R}
+  function renderBusSel(){
+    var d=$("bSel");if(!d)return;var R=deptF?rows.filter(function(r){return deptOf(r)===deptF}):rows;
+    var c=function(v){return R.filter(function(r){return v==="0"?(!!r.checkedInAt&&!r.bus):(!!r.checkedInAt&&String(r.bus)===v)}).length};
+    var o=[["","All buses"],["1","🚌 Bus 1 ("+c("1")+")"],["2","🚌 Bus 2 ("+c("2")+")"],["3","🚌 Bus 3 ("+c("3")+")"],["0","No bus yet ("+c("0")+")"]];
+    var h=o.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");
+    if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}d.value=busF;
+  }
   function cfMatch(r){var st=cfState(r);return cfF==="any"?!!st:st===cfF}
   function shown(){var R=byDept();return cfF?R.filter(cfMatch):R}
   function renderCfF(){var R=byDept(),box=$("lnk");if(!box)return;
@@ -764,7 +775,7 @@ var CONFIG = {
   function fmtDay(iso){if(!iso)return "";var d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
   function renderList(){
     var v=visible(),q=query.trim();
-    $("count").textContent=v.length+" of "+shown().length+" shown"+(deptF?" in "+deptF:"");
+    $("count").textContent=v.length+" of "+shown().length+" shown"+(deptF?" in "+deptF:"")+(busF?(busF==="0"?" · no bus yet":" · Bus "+busF):"");
     var h="";
     if(!v.length){
       var isCode=/^\d{4}$/.test(q);
@@ -883,11 +894,12 @@ var CONFIG = {
     return '<option value="">All departments ('+rows.length+')</option>'+list.map(function(d){return '<option value="'+esc(d)+'"'+(d===deptF?" selected":"")+'>'+esc(d)+' ('+(c[d]||0)+')</option>'}).join("");
   }
   function deptPick(cur){var l=DEPTS.slice();if(cur&&l.indexOf(cur)<0)l.push(cur);return '<option value="">Not set</option>'+l.map(function(d){return '<option value="'+esc(d)+'"'+(d===cur?" selected":"")+'>'+esc(d)+'</option>'}).join("")}
-  function renderDeptSel(){var h=deptOptions(),d=$("dSel");if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}d.value=deptF}
+  function renderDeptSel(){var h=deptOptions(),d=$("dSel");if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}d.value=deptF;renderBusSel()}
   function setDept(v){deptF=v||"";renderAll()}
   $("dSel").onchange=function(){setDept(this.value)};
+  $("bSel").onchange=function(){busF=this.value;renderAll()};
   function renderAll(){renderEvBar();renderDeptSel();renderStats();renderBusMode();renderTabs();renderList();showView()}
-  function setEvent(id){curEv=id;lsSet("events_hr_cur",id);filter="all";deptF="";query="";$("q").value="";rows=[];renderAll();return load(false)}
+  function setEvent(id){curEv=id;lsSet("events_hr_cur",id);filter="all";deptF="";busF="";query="";$("q").value="";rows=[];renderAll();return load(false)}
 
   /* ---------- actions ---------- */
   var BUSES=3,busCode="",busMode="",myBus=+(lsGet("events_hr_bus")||0)||0;
