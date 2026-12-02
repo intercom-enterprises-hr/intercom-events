@@ -793,7 +793,7 @@ var CONFIG = {
           ico='<button class="ic call noph" data-ph="'+esc(r.code)+'" aria-label="Add a number for '+esc(r.name)+'">'+ICON_CALL+'</button><button class="ic wa noph" data-ph="'+esc(r.code)+'" aria-label="Add a number for '+esc(r.name)+'">'+ICON_WA+'</button>';
         }
         return '<div class="row'+(inn?" in":"")+'">'
-          +'<button class="tick'+(inn?" on":"")+'" data-c="'+esc(r.code)+'" aria-pressed="'+inn+'" aria-label="Check in '+esc(r.name)+'">✓</button>'
+          +'<button class="tick'+(inn?" on":"")+'" data-c="'+esc(r.code)+'" aria-pressed="'+inn+'" aria-label="'+(inn&&myBus&&String(r.bus)!==String(myBus)?"Move "+esc(r.name)+" to Bus "+myBus:(inn?"Undo check-in for ":"Check in ")+esc(r.name))+'" title="'+(inn&&myBus&&String(r.bus)!==String(myBus)?"Move to Bus "+myBus:(inn?"Undo check-in":"Check in"))+'">✓</button>'
           +'<div class="who"><b><span class="code">'+esc(r.code)+'</span>'+esc(r.name)+'</b>'+(r.dept?'<div class="dpt">'+esc(r.dept)+'</div>':'')+(r.attending==="Yes"&&isLate(r)?'<span class="lt">Registered after deadline</span>':'')+cfTag(r)+(inn?'<div class="meta2"><span class="here">Here at '+esc(fmtT(r.checkedInAt))+'</span><button type="button" class="bustag'+(r.bus?"":" none")+'" data-bus="'+esc(r.code)+'" title="Change bus">🚌 '+(r.bus?"Bus "+esc(r.bus):"Choose bus")+'</button></div>':'')+'</div>'
           +whenH
           +'<div class="stack">'+whenH+'<select class="sel s-'+s+'" data-c="'+esc(r.code)+'" aria-label="Status for '+esc(r.name)+'">'+opts+'</select></div>'
@@ -910,11 +910,13 @@ var CONFIG = {
     for(var i=1;i<=BUSES;i++)h+='<button type="button" data-mb="'+i+'" class="'+(myBus===i?"on":"")+'" aria-pressed="'+(myBus===i)+'">Bus '+i+'<small>'+(cnt[i]||0)+'</small></button>';
     h+='<span class="hint">'+(myBus?"Every ✓ goes to <b>Bus "+myBus+"</b>. Tap it again to stop.":"Pick your bus once, then ✓ checks people straight onto it.")+'</span>';
     el.innerHTML=h;el.className="busmode"+(myBus?" set":"");
-    el.querySelectorAll("button").forEach(function(b){b.onclick=function(){var n=+b.dataset.mb;myBus=myBus===n?0:n;lsSet("events_hr_bus",String(myBus));renderBusMode();if(myBus)toast("You're checking in Bus "+myBus+" 🚌")}});
+    el.querySelectorAll("button").forEach(function(b){b.onclick=function(){var n=+b.dataset.mb;myBus=myBus===n?0:n;lsSet("events_hr_bus",String(myBus));renderAll();if(myBus)toast("You're checking in Bus "+myBus+" 🚌")}});
   }
   function toggle(code){
     var r=rows.filter(function(x){return x.code===code})[0];if(!r)return;
     if(!r.checkedInAt)return myBus?doCheck(r,"checkin",myBus):openBus(code,"checkin");
+    /* already checked in on another bus: move them to my bus, keep the check-in time */
+    if(myBus&&String(r.bus)!==String(myBus))return setBus(r,myBus,r.name+(r.bus?" moved from Bus "+r.bus+" to Bus "+myBus:" is now on Bus "+myBus)+" 🚌");
     doCheck(r,"undo","");
   }
   function doCheck(r,action,bus){
@@ -927,12 +929,12 @@ var CONFIG = {
       else toast(action==="checkin"?r.name+" checked in · Bus "+bus+" ✅":"Check-in removed for "+r.name)
     }).catch(function(){pending--;r.checkedInAt=prev;r.bus=prevBus;renderAll();toast("No connection. Change was not saved.",true)});
   }
-  function setBus(r,bus){
+  function setBus(r,bus,msg){
     var prev=r.bus;r.bus=bus;pending++;renderAll();
     api({action:"bus",code:r.code,bus:bus}).then(function(res){
       pending--;
       if(!res||!res.ok){r.bus=prev;renderAll();toast("Couldn't save the bus. Please try again.",true)}
-      else toast(r.name+" is on Bus "+bus+" 🚌")
+      else toast(msg||r.name+" is on Bus "+bus+" 🚌")
     }).catch(function(){pending--;r.bus=prev;renderAll();toast("No connection. Bus was not saved.",true)});
   }
   function openBus(code,mode){
