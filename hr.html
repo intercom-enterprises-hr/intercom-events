@@ -547,14 +547,29 @@ var CONFIG = {
   function base(){return CONFIG.SUPABASE_URL.replace(/\/+$/,"")}
   function authCall(grant,body){
     return fetch(base()+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:CONFIG.SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})
-      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||"auth");return j})})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok){var e=new Error(j.error_description||j.msg||"auth");e.status=r.status;throw e}return j})})
+  }
+  /* one renewal at a time; only a real "session ended" answer signs HR out, never a weak connection */
+  var refreshing=null;
+  function refreshNow(){
+    if(refreshing)return refreshing;
+    var before=SESS&&SESS.refresh;loadSess();
+    if(SESS&&SESS.refresh!==before&&Date.now()<SESS.exp)return Promise.resolve(SESS.access);
+    if(!SESS)return Promise.reject(new Error("auth"));
+    refreshing=authCall("refresh_token",{refresh_token:SESS.refresh}).then(function(j){saveSess(j);refreshing=null;return SESS.access},function(e){
+      refreshing=null;
+      if(e&&e.status>=400&&e.status<500){loadSess();if(SESS&&SESS.refresh!==before&&Date.now()<SESS.exp)return SESS.access;clearSess();showLogin();throw new Error("auth")}
+      throw new Error("offline");
+    });
+    return refreshing;
   }
   function token(){
+    if(!SESS)loadSess();
     if(!SESS)return Promise.reject(new Error("auth"));
     if(Date.now()<SESS.exp)return Promise.resolve(SESS.access);
-    return authCall("refresh_token",{refresh_token:SESS.refresh}).then(function(j){saveSess(j);return SESS.access}).catch(function(e){clearSess();showLogin();throw new Error("auth")})
+    return refreshNow();
   }
-  function sb(path,opt){
+  function sb(path,opt,retried){
     opt=opt||{};
     return token().then(function(t){
       var ctl=("AbortController" in window)?new AbortController():null,to=setTimeout(function(){ctl&&ctl.abort()},20000);
@@ -562,7 +577,7 @@ var CONFIG = {
       if(opt.prefer)h.Prefer=opt.prefer;
       return fetch(base()+"/rest/v1/"+path,{method:opt.method||"GET",headers:h,body:opt.body!==undefined?JSON.stringify(opt.body):undefined,signal:ctl?ctl.signal:undefined}).then(function(r){
         clearTimeout(to);
-        if(r.status===401){clearSess();showLogin();throw new Error("auth")}
+        if(r.status===401){if(!retried&&SESS){SESS.exp=0;return sb(path,opt,true)}clearSess();showLogin();throw new Error("auth")}
         if(r.status===403&&!opt.soft){throw new Error("auth")}
         if(r.status===409)return {__dup:true};
         if(!r.ok)throw new Error("http "+r.status);
